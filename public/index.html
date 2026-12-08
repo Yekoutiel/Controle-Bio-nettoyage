@@ -173,9 +173,20 @@ async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.a
 const adm=()=>me&&me.role==="admin";
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){try{me=(await api("/api/me")).user;if(me.role === "controleur"){
-  const accesTab = [...document.querySelectorAll("button,a,li")]
-    .find(el => el.textContent.trim() === "Accès");
-  if(accesTab) accesTab.style.display = "none";
+      const ongletsMasques = ["Accès","Liste","Présentation","Résultats","Stat"];
+
+      document.querySelectorAll("button,a,li").forEach(el => {
+        const texte = el.textContent.trim();
+        if(ongletsMasques.includes(texte)){
+          el.style.display = "none";
+        }
+      });
+    }
+
+    await loadData()
+  }catch(e){
+    me=null
+  }
 }
 await loadData()}catch(e){me=null}usersReady=true;draw()}
 async function putUser(n,c,r){await api("/api/users","POST",{name:n,code:c,role:r});US=(await api("/api/users")).users}
