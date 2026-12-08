@@ -172,7 +172,12 @@ function stat(){
 async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});return j}
 const adm=()=>me&&me.role==="admin";
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
-async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
+async function startSession(){try{me=(await api("/api/me")).user;if(me.role === "controleur"){
+  const accesTab = [...document.querySelectorAll("button,a,li")]
+    .find(el => el.textContent.trim() === "Accès");
+  if(accesTab) accesTab.style.display = "none";
+}
+await loadData()}catch(e){me=null}usersReady=true;draw()}
 async function putUser(n,c,r){await api("/api/users","POST",{name:n,code:c,role:r});US=(await api("/api/users")).users}
 async function delUser(id){await api("/api/users/"+id,"DELETE");US=(await api("/api/users")).users}
 function who(){$("#who").innerHTML=me?`${h(me.name)} · <button class="x" id="out" style="font-size:13px;text-decoration:underline">Déconnexion</button>`:"";
