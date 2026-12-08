@@ -1,91 +1,118 @@
-
 const express = require("express");
-const Database = require("better-sqlite3");
+const { Pool } = require("pg");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
 
 const PORT = process.env.PORT || 3000;
-const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
 
-fs.mkdirSync(DATA, { recursive: true });
-
-const db = new Database(path.join(DATA, "controle.db"));
-db.pragma("journal_mode=WAL");
-
-db.exec(`
-  create table if not exists users(
-    id integer primary key,
-    name text unique collate nocase,
-    salt text,
-    hash text,
-    role text
-  );
-
-  create table if not exists results(
-    id integer primary key,
-    row text not null,
-    created text default (datetime('now'))
-  );
-
-  create table if not exists lists(
-    k text primary key,
-    items text
-  );
-
-  create table if not exists sessions(
-    token text primary key,
-    uid integer,
-    exp integer
-  );
-`);
-
-const defaults = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "defaults.json"), "utf8")
-);
-
-for (const k of Object.keys(defaults)) {
-  db.prepare("insert or ignore into lists(k,items) values(?,?)")
-    .run(k, JSON.stringify(defaults[k]));
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL est manquante dans les variables d'environnement.");
 }
 
-const hashPw = (c, s) =>
-  crypto.scryptSync(c, s, 32).toString("hex");
+// Connexion à Neon PostgreSQL
+const db = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  max: 5
+});
 
-function saveUser(name, code, role) {
+// Création des tables
+async function initDb() {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      role TEXT NOT NULL
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS users_name_lower_idx
+    ON users (LOWER(name));
+
+    CREATE TABLE IF NOT EXISTS results (
+      id BIGSERIAL PRIMARY KEY,
+      row JSONB NOT NULL,
+      created TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS lists (
+      k TEXT PRIMARY KEY,
+      items JSONB NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      uid INTEGER,
+      exp BIGINT
+    );
+  `);
+
+  // Chargement des listes initiales
+  const defaultsPath = path.join(__dirname, "defaults.json");
+
+  if (fs.existsSync(defaultsPath)) {
+    const defaults = JSON.parse(fs.readFileSync(defaultsPath, "utf8"));
+
+    for (const k of Object.keys(defaults)) {
+      await db.query(
+        `INSERT INTO lists(k, items)
+         VALUES($1, $2::jsonb)
+         ON CONFLICT(k) DO NOTHING`,
+        [k, JSON.stringify(defaults[k])]
+      );
+    }
+  }
+
+  // Création des comptes initiaux si aucun utilisateur n'existe
+  const count = await db.query("SELECT COUNT(*) AS n FROM users");
+
+  if (Number(count.rows[0].n) === 0) {
+    const adminName = process.env.ADMIN_NAME || "admin";
+    const adminCode = process.env.ADMIN_CODE || "MonCode12345";
+    const controllerCode = process.env.CONTROLLER_CODE || "Controle123456";
+
+    await saveUser(adminName, adminCode, "admin");
+    await saveUser("controleur", controllerCode, "controleur");
+
+    console.log("Comptes initiaux créés.");
+  }
+}
+
+const hashPw = (code, salt) =>
+  crypto.scryptSync(code, salt, 32).toString("hex");
+
+async function saveUser(name, code, role) {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = hashPw(code, salt);
 
-  const ex = db.prepare("select id from users where name=?").get(name);
+  const existing = await db.query(
+    "SELECT id FROM users WHERE LOWER(name) = LOWER($1)",
+    [name]
+  );
 
-  if (ex) {
-    db.prepare("update users set salt=?,hash=?,role=? where id=?")
-      .run(salt, hash, role, ex.id);
+  if (existing.rows.length) {
+    const id = existing.rows[0].id;
 
-    db.prepare("delete from sessions where uid=?").run(ex.id);
-
-    return ex.id;
-  }
-
-  return db.prepare(
-    "insert into users(name,salt,hash,role) values(?,?,?,?)"
-  ).run(name, salt, hash, role).lastInsertRowid;
-}
-
-if (!db.prepare("select count(*) n from users").get().n) {
-  const n = "admin";
-  const c = "MonCode12345";
-
-  if (n && c && c.length >= 8) {
-    saveUser(n, c, "admin");
-    saveUser("controleur", "Controle123456", "controleur");
-
-    console.log("Compte administrateur créé :", n);
-  } else {
-    console.warn(
-      "ATTENTION : aucun utilisateur. Définissez ADMIN_NAME et ADMIN_CODE (8 caractères min.) puis redémarrez."
+    await db.query(
+      "UPDATE users SET salt=$1, hash=$2, role=$3 WHERE id=$4",
+      [salt, hash, role, id]
     );
+
+    await db.query("DELETE FROM sessions WHERE uid=$1", [id]);
+
+    return id;
   }
+
+  const result = await db.query(
+    `INSERT INTO users(name, salt, hash, role)
+     VALUES($1, $2, $3, $4)
+     RETURNING id`,
+    [name, salt, hash, role]
+  );
+
+  return result.rows[0].id;
 }
 
 const app = express();
@@ -105,7 +132,7 @@ app.use((q, r, n) => {
   n();
 });
 
-// Augmentation de la taille autorisée pour les photos.
+// Autorisation pour les photos
 app.use(express.json({ limit: "15mb" }));
 
 app.use("/api", (q, r, n) => {
@@ -132,25 +159,31 @@ const cookie = q =>
 const th = t =>
   crypto.createHash("sha256").update(t).digest("hex");
 
-function auth(q, r, n) {
+// Gestion des erreurs des routes asynchrones
+const asyncHandler = fn => (q, r, n) =>
+  Promise.resolve(fn(q, r, n)).catch(n);
+
+// Authentification
+const auth = asyncHandler(async (q, r, n) => {
   const t = cookie(q)[SID];
 
   if (t) {
-    const s = db.prepare(`
-      select u.id,u.name,u.role
-      from sessions s
-      join users u on u.id=s.uid
-      where s.token=? and s.exp>?
-    `).get(th(t), Date.now());
+    const result = await db.query(
+      `SELECT u.id, u.name, u.role
+       FROM sessions s
+       JOIN users u ON u.id = s.uid
+       WHERE s.token = $1 AND s.exp > $2`,
+      [th(t), Date.now()]
+    );
 
-    if (s) {
-      q.user = s;
+    if (result.rows.length) {
+      q.user = result.rows[0];
       return n();
     }
   }
 
   r.status(401).json({ error: "Non connecté" });
-}
+});
 
 const admin = (q, r, n) =>
   q.user.role === "admin"
@@ -158,7 +191,7 @@ const admin = (q, r, n) =>
     : r.status(403).json({ error: "Réservé aux administrateurs" });
 
 // CONNEXION
-app.post("/api/login", (q, r) => {
+app.post("/api/login", asyncHandler(async (q, r) => {
   const ip = q.ip;
   const t = tries.get(ip) || { n: 0, t: Date.now() };
 
@@ -174,12 +207,23 @@ app.post("/api/login", (q, r) => {
   const name = String(q.body.name || "").trim();
   const code = String(q.body.code || "");
 
-  const u = db.prepare("select * from users where name=?").get(name);
-
-  const ok = u && crypto.timingSafeEqual(
-    Buffer.from(hashPw(code, u.salt), "hex"),
-    Buffer.from(u.hash, "hex")
+  const result = await db.query(
+    "SELECT * FROM users WHERE LOWER(name) = LOWER($1)",
+    [name]
   );
+
+  const u = result.rows[0];
+
+  let ok = false;
+
+  if (u) {
+    const calculated = Buffer.from(hashPw(code, u.salt), "hex");
+    const stored = Buffer.from(u.hash, "hex");
+
+    if (calculated.length === stored.length) {
+      ok = crypto.timingSafeEqual(calculated, stored);
+    }
+  }
 
   if (!ok) {
     t.n++;
@@ -194,10 +238,12 @@ app.post("/api/login", (q, r) => {
 
   const tok = crypto.randomBytes(32).toString("hex");
 
-  db.prepare("delete from sessions where exp<?").run(Date.now());
+  await db.query("DELETE FROM sessions WHERE exp < $1", [Date.now()]);
 
-  db.prepare("insert into sessions values(?,?,?)")
-    .run(th(tok), u.id, Date.now() + TTL);
+  await db.query(
+    "INSERT INTO sessions(token, uid, exp) VALUES($1, $2, $3)",
+    [th(tok), u.id, Date.now() + TTL]
+  );
 
   r.set(
     "Set-Cookie",
@@ -211,20 +257,19 @@ app.post("/api/login", (q, r) => {
       role: u.role
     }
   });
-});
+}));
 
 // DÉCONNEXION
-app.post("/api/logout", (q, r) => {
+app.post("/api/logout", asyncHandler(async (q, r) => {
   const t = cookie(q)[SID];
 
   if (t) {
-    db.prepare("delete from sessions where token=?").run(th(t));
+    await db.query("DELETE FROM sessions WHERE token=$1", [th(t)]);
   }
 
   r.set("Set-Cookie", `${SID}=; Max-Age=0; Path=/`);
-
   r.json({ ok: 1 });
-});
+}));
 
 // UTILISATEUR CONNECTÉ
 app.get("/api/me", auth, (q, r) => {
@@ -232,25 +277,28 @@ app.get("/api/me", auth, (q, r) => {
 });
 
 // CHARGEMENT DES DONNÉES
-app.get("/api/data", auth, (q, r) => {
+app.get("/api/data", auth, asyncHandler(async (q, r) => {
+  const listsResult = await db.query("SELECT * FROM lists");
   const lists = {};
 
-  for (const l of db.prepare("select * from lists").all()) {
-    lists[l.k] = JSON.parse(l.items);
+  for (const l of listsResult.rows) {
+    lists[l.k] = l.items;
   }
 
-  const results = db.prepare(
-    "select id,row from results order by id"
-  ).all().map(x => ({
-    id: x.id,
-    row: JSON.parse(x.row)
+  const resultsResult = await db.query(
+    "SELECT id, row FROM results ORDER BY id"
+  );
+
+  const results = resultsResult.rows.map(x => ({
+    id: Number(x.id),
+    row: x.row
   }));
 
   r.json({ lists, results });
-});
+}));
 
 // ENREGISTREMENT DES CONTRÔLES
-app.post("/api/results", auth, (q, r) => {
+app.post("/api/results", auth, asyncHandler(async (q, r) => {
   const w = q.body && q.body.row;
 
   if (!Array.isArray(w)) {
@@ -279,31 +327,15 @@ app.post("/api/results", auth, (q, r) => {
       String(w[10] || "").slice(0, 2000)
     ];
 
-    const id = db.prepare(
-      "insert into results(row) values(?)"
-    ).run(JSON.stringify(oldRow)).lastInsertRowid;
+    const result = await db.query(
+      "INSERT INTO results(row) VALUES($1::jsonb) RETURNING id",
+      [JSON.stringify(oldRow)]
+    );
 
-    return r.json({ id });
+    return r.json({ id: Number(result.rows[0].id) });
   }
 
   // NOUVEAU FORMAT : 16 CHAMPS
-  // 0 site
-  // 1 repère
-  // 2 famille
-  // 3 date
-  // 4 heure
-  // 5 contrôleur
-  // 6 note
-  // 7 ratio
-  // 8 résultat
-  // 9 réponses
-  // 10 observation
-  // 11 type de contrôle
-  // 12 agent
-  // 13 date du visa
-  // 14 heure du visa
-  // 15 photos
-
   if (w.length !== 16) {
     return r.status(400).json({ error: "Données invalides" });
   }
@@ -371,30 +403,34 @@ app.post("/api/results", auth, (q, r) => {
     w[15].slice(0, 20)
   ];
 
-  const id = db.prepare(
-    "insert into results(row) values(?)"
-  ).run(JSON.stringify(cleanRow)).lastInsertRowid;
+  const result = await db.query(
+    "INSERT INTO results(row) VALUES($1::jsonb) RETURNING id",
+    [JSON.stringify(cleanRow)]
+  );
 
-  r.json({ id });
-});
+  r.json({ id: Number(result.rows[0].id) });
+}));
 
 // SUPPRESSION D'UN CONTRÔLE
-app.delete("/api/results/:id", auth, admin, (q, r) => {
-  db.prepare("delete from results where id=?")
-    .run(+q.params.id);
+app.delete("/api/results/:id", auth, admin, asyncHandler(async (q, r) => {
+  const id = Number(q.params.id);
 
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return r.status(400).json({ error: "Identifiant invalide" });
+  }
+
+  await db.query("DELETE FROM results WHERE id=$1", [id]);
   r.json({ ok: 1 });
-});
+}));
 
 // SUPPRESSION DE TOUS LES CONTRÔLES
-app.delete("/api/results", auth, admin, (q, r) => {
-  db.prepare("delete from results").run();
-
+app.delete("/api/results", auth, admin, asyncHandler(async (q, r) => {
+  await db.query("DELETE FROM results");
   r.json({ ok: 1 });
-});
+}));
 
 // MODIFICATION DES LISTES
-app.put("/api/lists/:k", auth, admin, (q, r) => {
+app.put("/api/lists/:k", auth, admin, asyncHandler(async (q, r) => {
   const k = q.params.k;
   const it = q.body.items;
 
@@ -402,30 +438,32 @@ app.put("/api/lists/:k", auth, admin, (q, r) => {
     return r.status(400).json({ error: "Données invalides" });
   }
 
-  db.prepare("insert or replace into lists values(?,?)")
-    .run(
-      k,
-      JSON.stringify(
-        it.map(s => String(s).trim().slice(0, 100))
-          .filter(Boolean)
-          .slice(0, 500)
-      )
-    );
+  const items = it
+    .map(s => String(s).trim().slice(0, 100))
+    .filter(Boolean)
+    .slice(0, 500);
+
+  await db.query(
+    `INSERT INTO lists(k, items)
+     VALUES($1, $2::jsonb)
+     ON CONFLICT(k) DO UPDATE SET items=EXCLUDED.items`,
+    [k, JSON.stringify(items)]
+  );
 
   r.json({ ok: 1 });
-});
+}));
 
 // LISTE DES UTILISATEURS
-app.get("/api/users", auth, admin, (q, r) => {
-  r.json({
-    users: db.prepare(
-      "select id,name,role from users order by name"
-    ).all()
-  });
-});
+app.get("/api/users", auth, admin, asyncHandler(async (q, r) => {
+  const result = await db.query(
+    "SELECT id, name, role FROM users ORDER BY name"
+  );
+
+  r.json({ users: result.rows });
+}));
 
 // AJOUT OU MODIFICATION D'UN UTILISATEUR
-app.post("/api/users", auth, admin, (q, r) => {
+app.post("/api/users", auth, admin, asyncHandler(async (q, r) => {
   const n = String(q.body.name || "").trim();
   const c = String(q.body.code || "");
   const role = q.body.role === "admin" ? "admin" : "user";
@@ -436,12 +474,17 @@ app.post("/api/users", auth, admin, (q, r) => {
     });
   }
 
-  r.json({ id: saveUser(n, c, role) });
-});
+  const id = await saveUser(n, c, role);
+  r.json({ id });
+}));
 
 // SUPPRESSION D'UN UTILISATEUR
-app.delete("/api/users/:id", auth, admin, (q, r) => {
-  const id = +q.params.id;
+app.delete("/api/users/:id", auth, admin, asyncHandler(async (q, r) => {
+  const id = Number(q.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return r.status(400).json({ error: "Identifiant invalide" });
+  }
 
   if (id === q.user.id) {
     return r.status(400).json({
@@ -449,23 +492,40 @@ app.delete("/api/users/:id", auth, admin, (q, r) => {
     });
   }
 
-  db.prepare("delete from sessions where uid=?").run(id);
-  db.prepare("delete from users where id=?").run(id);
+  await db.query("DELETE FROM sessions WHERE uid=$1", [id]);
+  await db.query("DELETE FROM users WHERE id=$1", [id]);
 
   r.json({ ok: 1 });
-});
+}));
 
-// FICHIERS ET DÉMARRAGE DU SERVEUR
+// FICHIER jsPDF
 app.get("/vendor/jspdf.umd.min.js", (q, r) => {
   r.sendFile(require.resolve("jspdf/dist/jspdf.umd.min.js"));
 });
 
+// FICHIERS DU SITE
 app.use(
   express.static(path.join(__dirname, "public"), {
     maxAge: "5m"
   })
 );
 
-app.listen(PORT, () => {
-  console.log("Serveur prêt sur le port", PORT);
+// GESTION DES ERREURS
+app.use((err, q, r, n) => {
+  console.error("Erreur serveur :", err);
+  if (!r.headersSent) {
+    r.status(500).json({ error: "Erreur interne du serveur" });
+  }
 });
+
+// DÉMARRAGE
+initDb()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log("Serveur prêt sur le port", PORT);
+    });
+  })
+  .catch(err => {
+    console.error("Impossible de démarrer le serveur :", err);
+    process.exit(1);
+  });
