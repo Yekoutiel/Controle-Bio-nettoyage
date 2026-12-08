@@ -47,7 +47,7 @@ td.g{font-weight:600;background:var(--soft);border-right:1px solid var(--line)}.
 tr.st td{background:var(--soft);font-weight:700}
 .sr{display:grid;grid-template-columns:minmax(100px,210px) 1fr 110px;gap:10px;align-items:center;padding:5px 0}
 .tr{position:relative;height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.tr i{position:absolute;inset:0 auto 0 0;border-radius:7px}.tr u{position:absolute;top:0;bottom:0;left:70%;border-left:2px dashed var(--mute)}
-.hl{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.logo{height:52px;width:auto;background:#fff;border-radius:8px;padding:4px 8px;display:block}
+.photo-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.photo-preview img{width:110px;height:85px;object-fit:cover;border:1px solid var(--line);border-radius:6px}.hidden{display:none!important}.hl{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.logo{height:52px;width:auto;background:#fff;border-radius:8px;padding:4px 8px;display:block}
 @media print{nav,.bar,header .kpi{display:none}body{background:#fff}}
 </style>
 </head>
@@ -71,9 +71,9 @@ const G=D.g;
 let lists={sites:[],reps:[],ctl:[]};
 let res=[];
 let me=null,US=[],DB=null,usersReady=false,canE=false,fails=0,lock=0;
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const now=()=>new Date().toTimeString().slice(0,5);
-const fresh=g=>({n:g.crit.map(()=>null),site:"",rep:"",ctl:(me&&lists.ctl.includes(me.name))?me.name:"",date:today(),time:now(),obs:""});
+const fresh=g=>({n:g.crit.map(()=>null),site:"",rep:"",ctl:(me&&lists.ctl.includes(me.name))?me.name:"",controlType:"interne",agent:"",date:today(),time:now(),obs:"",photos:[]});
 const st=G.map(fresh);
 let msg=null,tab=0;
 const tabs=[...G.map((g,i)=>({id:"g"+(i+1),l:g.name})),{id:"resultats",l:"Résultats",s:1},{id:"presentation",l:"Présentation"},{id:"stat",l:"Stat"},{id:"liste",l:"Liste"},{id:"acces",l:"Accès"}];
@@ -127,11 +127,14 @@ function grille(i){
   rows+=`<tr>${first?`<td class="g" rowspan="${span}">${h(c[0])}</td>`:""}<td>${h(c[1])}</td><td class="n">${c[2]}</td>
   <td><div class="seg"><button class="k${v===0?" on":""}" data-j="${j}" data-v="0">0</button><button class="c${v===1?" on":""}" data-j="${j}" data-v="1">1</button></div></td>
   <td class="n">${(v||0)*c[2]}</td></tr>`}
+ const contrad=s.controlType==="contradictoire";
  return `<div class="card"><h2>${h(g.title)}</h2>
  <div class="meta">
   <label>Site<select data-f="site">${opts(lists.sites,s.site)}</select></label>
-  <label>Repère zone<select data-f="rep">${opts(lists.reps,s.rep)}</select></label>
+  <label>Repère zone<select data-f="rep">${opts(lists.reps,s.rep)}</select><input data-f="repLibre" list="reperes" placeholder="Ou saisir un repère libre" value="${h(s.repLibre||"")}" style="margin-top:6px"><datalist id="reperes">${lists.reps.map(x=>`<option value="${h(x)}">`).join("")}</datalist></label>
+  <label>Contrôle<select data-f="controlType"><option value="interne"${!contrad?" selected":""}>Contrôle interne</option><option value="contradictoire"${contrad?" selected":""}>Contrôle contradictoire</option></select></label>
   <label>Contrôleur<select data-f="ctl">${opts(lists.ctl,s.ctl)}</select></label>
+  <label class="${contrad?"":"hidden"}" id="agentWrap">Agent<select data-f="agent" ${contrad?"required":""}>${opts(lists.ctl,s.agent)}</select></label>
   <label>Date<input type="date" data-f="date" value="${s.date}"></label>
   <label>Heure<input type="time" data-f="time" value="${s.time}"></label></div></div>
  <div class="card"><p class="sub" style="margin:0 0 10px">Toutes conditions respectées : note 1 · une condition non respectée : note 0</p>
@@ -140,6 +143,8 @@ function grille(i){
  <div><span>Note de zone = B/A</span><b>${f2(t.r)}</b></div>
  <div><span>Résultat de contrôle</span><b><span class="pill ${t.ok?"ok":"ko"}" style="display:inline-block;color:${t.ok?"var(--ok)":"var(--ko)"}">${t.ok?"1 · Conforme":"0 · Non conforme"}</span></b></div></div>
  <label style="margin-top:16px">Observation<textarea data-f="obs">${h(s.obs)}</textarea></label>
+ <div class="bar"><label class="btn alt" style="display:inline-block">Ajouter des photos<input id="photos" type="file" accept="image/*" capture="environment" multiple style="display:none"></label><span class="sub">Les photos seront intégrées au PDF dans la zone Observation.</span></div>
+ <div class="photo-preview">${(s.photos||[]).map((p,j)=>`<div><img src="${p}" alt="Photo ${j+1}"><button type="button" class="x" data-photo-del="${j}">×</button></div>`).join("")}</div>
  <div class="bar"><button class="btn" id="save">Enregistrer le contrôle</button><button class="btn alt" id="reset">Réinitialiser la grille</button>${msg?`<span class="msg ${msg[0]}">${h(msg[1])}</span>`:""}</div></div>`}
 function resultats(){
  const n=res.length,o=res.filter(r=>r[8]==1).length;
@@ -187,10 +192,37 @@ function pdf(row){
  cell(X,y,70,7,"Seuil d'acceptabilité",{b:1,fill:GR});cell(X+70,y,20,7,"A");cell(X+90,y,30,7,A,{b:1});cell(X+120,y,30,7,"B");cell(X+150,y,30,7,B,{b:1});y+=7;
  cell(X,y,120,7,"Note de zone = B/A   (note 0 si B/A < 0,7)",{b:1,fill:GR,al:"l"});cell(X+120,y,60,7,f2(r),{b:1});y+=7;
  cell(X,y,120,7,"Résultat de contrôle   (note 1 si B/A >= 0,7)",{b:1,fill:GR,al:"l"});cell(X+120,y,60,7,ok?"1 - Conforme":"0 - Non conforme",{b:1,fill:ok?OKC:KOC});y+=10;
- cell(X,y,90,20,"");cell(X+90,y,90,20,"");doc.setFont("helvetica","normal");doc.setFontSize(8);
- doc.text("Visa du contrôleur :",X+2,y+4);doc.text("Visa de l'agent :",X+92,y+4);y+=23;
- doc.rect(X,y,W,24);doc.text("Observation :",X+2,y+4);doc.text(doc.splitTextToSize(T(row[10]||""),W-4).slice(0,5),X+2,y+9);
+ const contrad=row[11]==="contradictoire",stampDate=row[13]||"",stampTime=row[14]||"";
+ cell(X,y,90,27,"");cell(X+90,y,90,27,"");doc.setFont("helvetica","normal");doc.setFontSize(8);
+ doc.text("Visa du contrôleur :",X+2,y+4);
+ doc.text(T(row[5]||""),X+2,y+10);
+ doc.text("Date : "+stampDate+"  Heure : "+stampTime,X+2,y+16);
+ doc.text("Visa de l'agent :",X+92,y+4);
+ doc.text(T(contrad?row[12]||"":""),X+92,y+10);
+ if(contrad)doc.text("Date : "+stampDate+"  Heure : "+stampTime,X+92,y+16);
+ y+=30;
+ const photos=row[15]||[],obsLines=doc.splitTextToSize(T(row[10]||""),W-4);
+ const commentH=Math.max(12,7+obsLines.length*4);
+ let firstPhoto=null;
+ if(photos.length){try{const p=doc.getImageProperties(photos[0]),r=Math.min(84/p.width,45/p.height);firstPhoto={data:photos[0],fmt:photos[0].startsWith("data:image/png")?"PNG":"JPEG",w:p.width*r,h:p.height*r}}catch(e){}}
+ const obsHeight=commentH+(firstPhoto?firstPhoto.h+5:12);
+ if(y+obsHeight>275){doc.addPage();y=15}
+ doc.rect(X,y,W,obsHeight);doc.setFontSize(8);doc.text("Observation :",X+2,y+4);
+ if(obsLines.length)doc.text(obsLines,X+2,y+9);
+ if(firstPhoto)doc.addImage(firstPhoto.data,firstPhoto.fmt,X+2,y+commentH,firstPhoto.w,firstPhoto.h,undefined,"FAST");
+ y+=obsHeight+4;
+ for(let k=firstPhoto?1:0;k<photos.length;k++){
+  try{
+   const photo=photos[k],fmt=photo.startsWith("data:image/png")?"PNG":"JPEG";
+   const props=doc.getImageProperties(photo),ratio=Math.min(84/props.width,58/props.height);
+   const iw=props.width*ratio,ih=props.height*ratio;
+   if(y+ih+12>280){doc.addPage();y=15}
+   doc.rect(X,y,W,ih+10);doc.setFontSize(8);doc.text("Observation – photo complémentaire :",X+2,y+4);
+   doc.addImage(photo,fmt,X+2,y+7,iw,ih,undefined,"FAST");y+=ih+14;
+  }catch(e){console.warn("Photo ignorée dans le PDF",e)}
+ }
  return doc.output("blob")}
+
 function dl(row){try{if(!window.jspdf)return Promise.reject();
  const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
  const a=document.createElement("a");a.href=URL.createObjectURL(pdf(row));a.download=nm;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}catch(e){return Promise.reject(e)}}
@@ -247,11 +279,26 @@ function draw(){
  nav();kpi();who();const m=$("#main"),id=tabs[tab].id;
  m.innerHTML=id==="acces"?acces():id==="stat"?stat():id==="resultats"?resultats():id==="presentation"?presentation():id==="liste"?liste():grille(tab);
  if(tab<G.length){
-  m.querySelectorAll("[data-f]").forEach(el=>el.oninput=()=>{st[tab][el.dataset.f]=el.value});
+  m.querySelectorAll("[data-f]").forEach(el=>el.oninput=()=>{
+    const s=st[tab],f=el.dataset.f;
+    if(f==="repLibre"){s.repLibre=el.value;s.rep=el.value.trim()||s.repSelect||""}
+    else if(f==="rep"){s.repSelect=el.value;if(!s.repLibre)s.rep=el.value}
+    else s[f]=el.value;
+    if(f==="controlType"){s.controlType=el.value;draw()}
+  });
+  const photoInput=$("#photos");if(photoInput)photoInput.onchange=async e=>{
+    const files=[...e.target.files];
+    for(const file of files){if(!file.type.startsWith("image/"))continue;
+      const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+      st[tab].photos.push(data);
+    }draw();
+  };
+  m.querySelectorAll("[data-photo-del]").forEach(b=>b.onclick=()=>{st[tab].photos.splice(+b.dataset.photoDel,1);draw()});
   m.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st[tab].n[+b.dataset.j]=+b.dataset.v;msg=null;draw()});
   $("#save").onclick=()=>{const s=st[tab],t=calc(tab);
-   if(!s.site||!s.rep||!s.ctl){msg=["ko","Veuillez renseigner toutes les listes déroulantes avant de valider."];draw();return}
-   const row=[s.site,s.rep,G[tab].name,s.date,s.time,s.ctl,t.B,Math.round(t.r*10000)/10000,t.ok,s.n.slice(),s.obs],at=tab;
+   if(!s.site||!s.rep||!s.ctl||(s.controlType==="contradictoire"&&!s.agent)){msg=["ko",s.controlType==="contradictoire"&&!s.agent?"Veuillez sélectionner l’agent pour le contrôle contradictoire.":"Veuillez renseigner le site, le repère de zone et le contrôleur."];draw();return}
+   const stamp=new Date(),stampDate=stamp.toLocaleDateString("fr-FR"),stampTime=stamp.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+   const row=[s.site,s.rep,G[tab].name,s.date,s.time,s.ctl,t.B,Math.round(t.r*10000)/10000,t.ok,s.n.slice(),s.obs,s.controlType,s.agent,stampDate,stampTime,(s.photos||[]).slice()],at=tab;
    res.push(row);const q=api("/api/results","POST",{row}).then(r=>{row.id=r.id}),p=dl(row);st[tab]=fresh(G[tab]);msg=["ok","Contrôle enregistré. Génération du PDF…"];draw();
    Promise.allSettled([q,p]).then(([a,b])=>{
     if(a.status==="rejected"){res=res.filter(x=>x!==row);msg=["ko","Échec de l’enregistrement sur le serveur : reconnectez-vous puis recommencez."]}
@@ -262,7 +309,7 @@ function draw(){
   m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.del];api("/api/results/"+r.id,"DELETE").catch(()=>{}).finally(()=>loadData().then(draw))});
   m.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>{dl(res[+b.dataset.pdf]).then(()=>{msg=["ok","PDF téléchargé."];draw()}).catch(()=>{msg=["ko","PDF non téléchargé."];draw()})});
   if($("#clr"))$("#clr").onclick=()=>{if(res.length&&!$("#clr").dataset.ok){$("#clr").dataset.ok=1;$("#clr").textContent="Confirmer la suppression";return}api("/api/results","DELETE").catch(()=>{}).finally(()=>loadData().then(draw))};
-  $("#csv").onclick=async()=>{const t=["Site;Repère zone;Famille;Date;Heure;Contrôleur;Note coefficientée;Note de zone;Résultat",...res.map(r=>r.slice(0,9).join(";"))].join("\n");
+  $("#csv").onclick=async()=>{const t=["Site;Repère zone;Famille;Date;Heure;Contrôleur;Note coefficientée;Note de zone;Résultat;Type de contrôle;Agent",...res.map(r=>r.slice(0,9).concat([r[11]||"interne",r[12]||""]).join(";"))].join("\n");
    try{await navigator.clipboard.writeText(t);msg=["ok","CSV copié dans le presse-papiers."]}catch(e){msg=["ko","Copie impossible dans ce navigateur."]}draw()};
  }else if(id==="acces"){
   m.querySelectorAll("[data-du]").forEach(b=>b.onclick=async()=>{try{await delUser(b.dataset.du)}catch(e){msg=["ko","Suppression impossible."]}draw()});
