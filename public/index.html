@@ -160,7 +160,8 @@ function presentation(){
  return `<div class="card"><h2>Présentation par site</h2><p class="sub">Somme des notes de zone (B/A) par site et par famille.</p><div class="tw"><table><thead><tr><th>Site / famille</th><th class="n">Contrôles</th><th class="n">Note moyenne</th><th class="n">Somme B/A</th></tr></thead><tbody>${body||'<tr><td colspan="4">Aucune donnée.</td></tr>'}<tr class="st"><td>Total général</td><td class="n">${res.length}</td><td></td><td class="n">${f2(tot)}</td></tr></tbody></table></div></div>`}
 function liste(){
  const box=(k,t)=>`<div class="card"><h2>${t}</h2><ul>${lists[k].map((v,i)=>`<li>${h(v)}${adm()?`<button class="x" data-l="${k}" data-i="${i}">×</button>`:""}</li>`).join("")}</ul>${adm()?`<form data-add="${k}"><input placeholder="Ajouter…" required><button class="btn">+</button></form>`:""}</div>`;
- return `<div class="lists"><div class="card"><h2>Familles (onglets)</h2><ul>${G.map(g=>`<li>${h(g.name)}</li>`).join("")}</ul></div>${box("sites","Sites")}${box("reps","Repères zone")}${box("ctl","Contrôleurs")}</div>`}
+ const bulk=adm()?`<div class="card" style="grid-column:1/-1"><h2>Ajouter plusieurs repères de zone</h2><p class="sub">Collez vos repères ci-dessous, un par ligne. Les doublons et les lignes vides seront ignorés.</p><form id="bulkReps" style="display:block"><textarea name="items" rows="10" placeholder="Bâtiment A – RDC&#10;Bâtiment A – 1er étage&#10;Couloir consultations&#10;Salle de soins" style="width:100%;margin:8px 0 12px"></textarea><div class="bar" style="margin-top:0"><button class="btn" type="submit">Ajouter tous les repères</button><span class="sub">Maximum : 500 repères au total.</span></div></form></div>`:"";
+ return `<div class="lists"><div class="card"><h2>Familles (onglets)</h2><ul>${G.map(g=>`<li>${h(g.name)}</li>`).join("")}</ul></div>${box("sites","Sites")}${box("reps","Repères zone")}${bulk}${box("ctl","Contrôleurs")}</div>`}
 let DL=null;
 const GR=[225,232,233],OKC=[221,241,229],KOC=[249,225,219];
 function pdf(row){
@@ -318,6 +319,24 @@ function draw(){
  }else if(id==="liste"){
   m.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lists[b.dataset.l].splice(+b.dataset.i,1);sv("l_"+b.dataset.l,lists[b.dataset.l]);draw()});
   m.querySelectorAll("[data-add]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=f.querySelector("input").value.trim(),k=f.dataset.add;if(v&&!lists[k].includes(v)){lists[k].push(v);sv("l_"+k,lists[k])}draw()});
+  const bulk=$("#bulkReps");
+  if(bulk)bulk.onsubmit=async e=>{
+   e.preventDefault();
+   const pasted=bulk.elements.items.value.split(/\r?\n/).map(v=>v.trim().slice(0,100)).filter(Boolean);
+   const seen=new Set(lists.reps.map(v=>String(v).trim().toLocaleLowerCase("fr-FR")));
+   const added=[];
+   for(const value of pasted){const key=value.toLocaleLowerCase("fr-FR");if(!seen.has(key)){seen.add(key);added.push(value)}}
+   if(!added.length){msg=["ko","Aucun nouveau repère à ajouter : liste vide ou uniquement des doublons."];draw();return}
+   const available=500-lists.reps.length;
+   if(available<=0){msg=["ko","La liste contient déjà 500 repères, limite maximale atteinte."];draw();return}
+   const toAdd=added.slice(0,available),updated=[...lists.reps,...toAdd];
+   try{
+    await api("/api/lists/reps","PUT",{items:updated});
+    lists.reps=updated;
+    msg=["ok",toAdd.length+" repère(s) ajouté(s) avec succès."+(added.length>toAdd.length?" La limite de 500 repères a été atteinte.":"")];
+   }catch(err){msg=["ko","Enregistrement impossible sur le serveur. Vérifiez votre connexion puis réessayez."]}
+   draw();
+  };
  }
 }
 startSession();
