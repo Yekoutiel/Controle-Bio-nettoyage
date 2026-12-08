@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    restart: always
+    environment:
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_CODE: ${ADMIN_CODE}
+    volumes: [data:/data]
+  caddy:
+    image: caddy:2
+    restart: always
+    ports: ["80:80","443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile","caddy:/data"]
+    depends_on: [app]
+volumes:
+  data:
+  caddy:
