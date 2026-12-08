@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Contrôle qualité – Grilles de propreté</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#EEF3F3;--card:#fff;--ink:#12272B;--mute:#586E72;--line:#D3DEDF;--brand:#0E5A61;--bi:#fff;--ok:#1B7A4B;--okb:#DDF1E5;--ko:#B2321E;--kob:#F9E1DB;--soft:#E4EDED;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1A1C;--card:#15262A;--ink:#E4EFEF;--mute:#8FA7AB;--line:#27403F;--brand:#5CC4CC;--bi:#06282B;--ok:#6FD6A0;--okb:#173A2A;--ko:#FF8D79;--kob:#44201A;--soft:#1C3236;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A1C;--card:#15262A;--ink:#E4EFEF;--mute:#8FA7AB;--line:#27403F;--brand:#5CC4CC;--bi:#06282B;--ok:#6FD6A0;--okb:#173A2A;--ko:#FF8D79;--kob:#44201A;--soft:#1C3236;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:4px 0 0}
+.kpi{text-align:right}.kpi b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}.kpi span{display:block;color:var(--mute);font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin-bottom:16px;scrollbar-width:thin}
+nav button{flex:none;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:10px 12px;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;white-space:nowrap}
+nav button:hover{color:var(--ink)}nav button.on{color:var(--brand);border-color:var(--brand)}
+nav i{flex:none;width:1px;background:var(--line);margin:6px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:600}
+select,input,textarea{width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:70px;resize:vertical}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--soft)}
+td.g{font-weight:600;background:var(--soft);border-right:1px solid var(--line)}.n{text-align:right}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--mute);font:inherit;font-weight:600;padding:6px 14px;cursor:pointer;min-width:44px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.k.on{background:var(--kob);color:var(--ko)}.seg button.c.on{background:var(--okb);color:var(--ok)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.tot div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.tot span{display:block;font-size:13px;color:var(--mute)}.tot b{font-size:22px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:13px}
+.pill.ok{background:var(--okb);color:var(--ok)}.pill.ko{background:var(--kob);color:var(--ko)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.btn{border:1px solid var(--brand);background:var(--brand);color:var(--bi);font:inherit;font-weight:600;padding:9px 16px;border-radius:6px;cursor:pointer}
+.btn.alt{background:none;color:var(--brand)}.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1}
+.msg{font-weight:600}.msg.ko{color:var(--ko)}.msg.ok{color:var(--ok)}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.lists ul{list-style:none;margin:8px 0;padding:0}.lists li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+.lists form{display:flex;gap:6px}h2{font-size:17px;margin:0 0 8px}
+tr.st td{background:var(--soft);font-weight:700}
+.sr{display:grid;grid-template-columns:minmax(100px,210px) 1fr 110px;gap:10px;align-items:center;padding:5px 0}
+.tr{position:relative;height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.tr i{position:absolute;inset:0 auto 0 0;border-radius:7px}.tr u{position:absolute;top:0;bottom:0;left:70%;border-left:2px dashed var(--mute)}
+.hl{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.logo{height:52px;width:auto;background:#fff;border-radius:8px;padding:4px 8px;display:block}
+@media print{nav,.bar,header .kpi{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="hl"><img class="logo" alt="Groupe Hospitalier Nord-Essonne" src="data:image/jpeg;base64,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"><div><h1>Contrôle qualité des prestations</h1><p class="sub">Grilles de contrôle par zone · seuil d’acceptabilité 0,7</p></div></div>
+<div class="kpi"><b id="kpi">–</b><span>de contrôles conformes</span><span id="who"></span></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script src="/vendor/jspdf.umd.min.js"></script>
+<script>
+const D={"g":[{"name":"ASCENSEURS Z1","title":"ASCENSEURS Z1","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["SOL","Parois murales",3],["SOL","Boites à boutons",3],["SOL","Mains courantes",2],["SOL","Rail et barre de seuil",2]]},{"name":"BUREAUX Z1","title":"BUREAUX et ASSIMILES Z1","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone/Interphone",3],["Parois Verticale","Bureau (plan de travail)",3],["Parois Verticale","Corbeille à papier",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"CIRCULATION Z1","title":"CIRCULATION Z1","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone/Interphone",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"ESCALIER Z1","title":"ESCALIER Z1","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"LOCAUX DECHETS Z2","title":"LOCAUX  DECHETS","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"RESERVE Z2","title":"RESERVE - LOCAUX DE STOCKAGE","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"DETENTE Z2","title":"DETENTE Z2","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Poubelle",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"LOCAUX DE SOINS","title":"LOCAUX DE SOINS","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Lavabo ou évier",3],["Parois Verticale","Robinetterie",2],["Parois Verticale","Distributeur savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Toile d'araignée",1]]},{"name":"LABORATOIRE","title":"LABORATOIRE","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone",3],["Parois Verticale","Paillasse (plan de travail)",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Robinetterie",2],["Parois Verticale","Lave œil",3],["Parois Verticale","Distributeur savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Toile d'araignée",1]]},{"name":"VESTIAIRES","title":"VESTIAIRES","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Poubelle",2],["Parois Verticale","Siphon de sol",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"OFFICE ALIMENTAIRE Z2","title":"OFFICE ALIMENTAIRE Z2","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Poubelle",2],["Parois Verticale","Lavabo ou évier",3],["Parois Verticale","Robinetterie",2],["Parois Verticale","Distributeur à savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Siphon de sol",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"SANITAIRES","title":"SANITAIRES","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Cuvette WC",3],["Parois Verticale","Robinetterie",2],["Parois Verticale","Lavabo",2],["Parois Verticale","Sol réceptacle de douche",3],["Parois Verticale","Miroir",1],["Parois Verticale","Tablette",1],["Parois Verticale","Distributeur de papier toilette",3],["Parois Verticale","Distributeur savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Réceptacle douche",2],["Parois Verticale","Baignoire",2],["Parois Verticale","Poubelle",2],["Parois Verticale","Balayette WC",1],["Parois Verticale","Siphon de sol",2],["Parois Verticale","Toile d'araignée",1]]},{"name":"BLOC","title":"BLOC","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Lavabo ou évier",3],["Parois Verticale","Robinetterie",2],["Parois Verticale","Distributeur savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Toile d'araignée",1]]},{"name":"BOX","title":"BOX","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Téléphone",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Lavabo ou évier",3],["Parois Verticale","Robinetterie",2],["Parois Verticale","Distributeur savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Toile d'araignée",1]]},{"name":"CHAMBRES","title":"CHAMBRES","crit":[["SOL","Déchets",3],["SOL","Empoussièrement",3],["SOL","Tâches",2],["Parois Hor/Obl","Elément groupe 1",2],["Parois Hor/Obl","Elément groupe 2",2],["Parois Verticale","Elément groupe 1",2],["Parois Verticale","Elément groupe 2",2],["Parois Verticale","Elément groupe 3",2],["Parois Verticale","Cuvette WC",3],["Parois Verticale","Lavabo",2],["Parois Verticale","Robinetterie",2],["Parois Verticale","Sol réceptacle de douche",3],["Parois Verticale","Miroir",1],["Parois Verticale","Tablette",1],["Parois Verticale","Distributeur de papier toilette",3],["Parois Verticale","Distributeur savon liquide",3],["Parois Verticale","Distributeur essuie mains",3],["Parois Verticale","Poubelle",2],["Parois Verticale","Balayette WC",1],["Parois Verticale","Toile d'araignée",1]]}]};
+const $=s=>document.querySelector(s);
+const h=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{if(k.startsWith("l_"))api("/api/lists/"+k.slice(2),"PUT",{items:v}).catch(()=>{})};
+const f2=n=>Number(n).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fd=d=>d.split("-").reverse().join("/");
+const G=D.g;
+let lists={sites:[],reps:[],ctl:[]};
+let res=[];
+let me=null,US=[],DB=null,usersReady=false,canE=false,fails=0,lock=0;
+const today=()=>new Date().toISOString().slice(0,10);
+const now=()=>new Date().toTimeString().slice(0,5);
+const fresh=g=>({n:g.crit.map(()=>null),site:"",rep:"",ctl:(me&&lists.ctl.includes(me.name))?me.name:"",date:today(),time:now(),obs:""});
+const st=G.map(fresh);
+let msg=null,tab=0;
+const tabs=[...G.map((g,i)=>({id:"g"+(i+1),l:g.name})),{id:"resultats",l:"Résultats",s:1},{id:"presentation",l:"Présentation"},{id:"stat",l:"Stat"},{id:"liste",l:"Liste"},{id:"acces",l:"Accès"}];
+function route(){const k=location.hash.slice(1);const i=tabs.findIndex(t=>t.id===k);tab=i<0||(tabs[i].id==="acces"&&!adm())?0:i;msg=null;draw();if(me&&["resultats","presentation","stat"].includes(tabs[tab].id))loadData().then(draw).catch(()=>{})}
+function kpi(){const n=res.length,o=res.filter(r=>r[8]==1).length;$("#kpi").textContent=n?Math.round(100*o/n)+" %":"–"}
+function nav(){$("#nav").innerHTML=tabs.map((t,i)=>t.id==="acces"&&!adm()?"":(t.s?"<i></i>":"")+`<button class="${i===tab?"on":""}" data-i="${i}">${h(t.l)}</button>`).join("");
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(b){location.hash=tabs[+b.dataset.i].id}}}
+function opts(arr,v){return '<option value="">Choisir…</option>'+arr.map(a=>`<option${a===v?" selected":""}>${h(a)}</option>`).join("")}
+function calc(i){const g=G[i],s=st[i];let A=0,B=0;g.crit.forEach((c,j)=>{A+=c[2];B+=c[2]*(s.n[j]||0)});const r=A?B/A:0;return{A,B,r,ok:r>=0.7?1:0}}
+function grille(i){
+ const g=G[i],s=st[i],t=calc(i);let rows="";
+ for(let j=0;j<g.crit.length;j++){const c=g.crit[j];const first=j===0||g.crit[j-1][0]!==c[0];
+  let span=0;if(first)while(j+span<g.crit.length&&g.crit[j+span][0]===c[0])span++;
+  const v=s.n[j];
+  rows+=`<tr>${first?`<td class="g" rowspan="${span}">${h(c[0])}</td>`:""}<td>${h(c[1])}</td><td class="n">${c[2]}</td>
+  <td><div class="seg"><button class="k${v===0?" on":""}" data-j="${j}" data-v="0">0</button><button class="c${v===1?" on":""}" data-j="${j}" data-v="1">1</button></div></td>
+  <td class="n">${(v||0)*c[2]}</td></tr>`}
+ return `<div class="card"><h2>${h(g.title)}</h2>
+ <div class="meta">
+  <label>Site<select data-f="site">${opts(lists.sites,s.site)}</select></label>
+  <label>Repère zone<select data-f="rep">${opts(lists.reps,s.rep)}</select></label>
+  <label>Contrôleur<select data-f="ctl">${opts(lists.ctl,s.ctl)}</select></label>
+  <label>Date<input type="date" data-f="date" value="${s.date}"></label>
+  <label>Heure<input type="time" data-f="time" value="${s.time}"></label></div></div>
+ <div class="card"><p class="sub" style="margin:0 0 10px">Toutes conditions respectées : note 1 · une condition non respectée : note 0</p>
+ <div class="tw"><table><thead><tr><th></th><th>Critère</th><th class="n">Coef.</th><th>Note contrôlée</th><th class="n">Note coefficientée</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="tot"><div><span>Seuil d’acceptabilité (A)</span><b>${t.A}</b></div><div><span>Points obtenus (B)</span><b>${t.B}</b></div>
+ <div><span>Note de zone = B/A</span><b>${f2(t.r)}</b></div>
+ <div><span>Résultat de contrôle</span><b><span class="pill ${t.ok?"ok":"ko"}" style="display:inline-block;color:${t.ok?"var(--ok)":"var(--ko)"}">${t.ok?"1 · Conforme":"0 · Non conforme"}</span></b></div></div>
+ <label style="margin-top:16px">Observation<textarea data-f="obs">${h(s.obs)}</textarea></label>
+ <div class="bar"><button class="btn" id="save">Enregistrer le contrôle</button><button class="btn alt" id="reset">Réinitialiser la grille</button>${msg?`<span class="msg ${msg[0]}">${h(msg[1])}</span>`:""}</div></div>`}
+function resultats(){
+ const n=res.length,o=res.filter(r=>r[8]==1).length;
+ return `<div class="card"><h2>Résultats des contrôles</h2><p class="sub">Moyenne des notes : <b>${n?f2(o/n):"–"}</b> (${o} conformes sur ${n} contrôles)</p>
+ <div class="tw"><table><thead><tr><th>Site</th><th>Repère zone</th><th>Famille</th><th>Date</th><th>Heure</th><th>Contrôleur</th><th class="n">Note coef.</th><th class="n">B/A</th><th>Résultat</th><th></th></tr></thead><tbody>
+ ${res.map((r,i)=>`<tr><td>${h(r[0])}</td><td>${h(r[1])}</td><td>${h(r[2])}</td><td>${fd(r[3])}</td><td>${h(r[4])}</td><td>${h(r[5])}</td><td class="n">${r[6]}</td><td class="n">${f2(r[7])}</td><td><span class="pill ${r[8]==1?"ok":"ko"}">${r[8]==1?"Conforme":"Non conforme"}</span></td><td style="white-space:nowrap">${r[9]?`<button class="x" data-pdf="${i}" title="Télécharger le PDF" style="font-size:13px;font-weight:600">PDF</button> `:""}${adm()?`<button class="x" data-del="${i}" title="Supprimer">×</button>`:""}</td></tr>`).join("")||'<tr><td colspan="10">Aucun contrôle enregistré.</td></tr>'}
+ </tbody></table></div>
+ <div class="bar"><button class="btn alt" id="csv">Copier en CSV</button>${adm()?`<button class="btn alt" id="clr">Vider les résultats</button>`:""}${msg?`<span class="msg ${msg[0]}">${h(msg[1])}</span>`:""}</div></div>`}
+function presentation(){
+ const by={};res.forEach(r=>{(by[r[0]]??={})[r[2]]??=[];by[r[0]][r[2]].push(r[7])});
+ let tot=0,body="";
+ Object.keys(by).forEach(s=>{let sub=0;let part="";Object.keys(by[s]).forEach(fm=>{const a=by[s][fm],sum=a.reduce((x,y)=>x+y,0);sub+=sum;part+=`<tr><td style="padding-left:28px">${h(fm)}</td><td class="n">${a.length}</td><td class="n">${f2(sum/a.length)}</td><td class="n">${f2(sum)}</td></tr>`});tot+=sub;body+=`<tr class="st"><td>${h(s)}</td><td></td><td></td><td class="n">${f2(sub)}</td></tr>`+part});
+ return `<div class="card"><h2>Présentation par site</h2><p class="sub">Somme des notes de zone (B/A) par site et par famille.</p><div class="tw"><table><thead><tr><th>Site / famille</th><th class="n">Contrôles</th><th class="n">Note moyenne</th><th class="n">Somme B/A</th></tr></thead><tbody>${body||'<tr><td colspan="4">Aucune donnée.</td></tr>'}<tr class="st"><td>Total général</td><td class="n">${res.length}</td><td></td><td class="n">${f2(tot)}</td></tr></tbody></table></div></div>`}
+function liste(){
+ const box=(k,t)=>`<div class="card"><h2>${t}</h2><ul>${lists[k].map((v,i)=>`<li>${h(v)}${adm()?`<button class="x" data-l="${k}" data-i="${i}">×</button>`:""}</li>`).join("")}</ul>${adm()?`<form data-add="${k}"><input placeholder="Ajouter…" required><button class="btn">+</button></form>`:""}</div>`;
+ return `<div class="lists"><div class="card"><h2>Familles (onglets)</h2><ul>${G.map(g=>`<li>${h(g.name)}</li>`).join("")}</ul></div>${box("sites","Sites")}${box("reps","Repères zone")}${box("ctl","Contrôleurs")}</div>`}
+let DL=null;
+const GR=[225,232,233],OKC=[221,241,229],KOC=[249,225,219];
+function pdf(row){
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
+ const g=G.find(x=>x.name===row[2]),n=row[9]||[],T=s=>String(s??"").replace(/œ/g,"oe").replace(/[’‘]/g,"'");
+ const X=15,W=180,RH=6;let y=12;
+ doc.setDrawColor(90);doc.setLineWidth(.2);
+ const cell=(x,y,w,h,txt,o={})=>{
+  if(o.fill){doc.setFillColor(...o.fill);doc.rect(x,y,w,h,"FD")}else doc.rect(x,y,w,h);
+  const s=o.s||9;doc.setFont("helvetica",o.b?"bold":"normal");doc.setFontSize(s);
+  if(txt!==""&&txt!=null){const L=doc.splitTextToSize(T(txt),w-3)[0];
+   doc.text(L,o.al==="l"?x+1.5:x+w/2,y+h/2+s*.125,{align:o.al==="l"?"left":"center"})}};
+ cell(X,y,32,14,"");try{doc.addImage(document.querySelector(".logo").src,"JPEG",X+3.3,y+1,25.4,12)}catch(e){}
+ cell(X+32,y,W-32,14,"GRILLE DE CONTRÔLE : Seuil d'acceptabilité = 0,7",{b:1,s:12,fill:GR});y+=14;
+ cell(X,y,W,7,"DESIGNATION DE LA PRESTATION : "+g.title,{b:1,s:10});y+=7;
+ ["SITE","REPERE ZONE","DATE","HEURE","CONTRÔLEUR"].forEach((l,i)=>cell(X+i*36,y,36,5.5,l,{b:1,s:8,fill:GR}));y+=5.5;
+ [row[0],row[1],fd(row[3]),row[4],row[5]].forEach((v,i)=>cell(X+i*36,y,36,8,v,{s:8}));y+=11;
+ const C=[32,64,18,30,36];
+ cell(X,y,C[0]+C[1],7,g.title,{b:1,fill:GR});
+ let x=X+C[0]+C[1];["Coef.","Note contrôlée","Note coefficientée"].forEach((l,i)=>{cell(x,y,C[i+2],7,l,{b:1,s:8,fill:GR});x+=C[i+2]});y+=7;
+ let A=0,B=0;
+ g.crit.forEach((c,j)=>{const first=j===0||g.crit[j-1][0]!==c[0];
+  if(first){let sp=0;while(j+sp<g.crit.length&&g.crit[j+sp][0]===c[0])sp++;cell(X,y,C[0],RH*sp,c[0],{b:1,s:8,fill:[240,244,244]})}
+  const v=n[j];A+=c[2];B+=c[2]*(v||0);
+  cell(X+C[0],y,C[1],RH,c[1],{al:"l"});cell(X+C[0]+C[1],y,C[2],RH,c[2]);
+  cell(X+C[0]+C[1]+C[2],y,C[3],RH,v===0||v===1?v:"",{fill:v===1?OKC:v===0?KOC:null});
+  cell(X+C[0]+C[1]+C[2]+C[3],y,C[4],RH,(v||0)*c[2]);y+=RH});
+ y+=3;const r=A?B/A:0,ok=r>=.7?1:0;
+ cell(X,y,70,7,"Seuil d'acceptabilité",{b:1,fill:GR});cell(X+70,y,20,7,"A");cell(X+90,y,30,7,A,{b:1});cell(X+120,y,30,7,"B");cell(X+150,y,30,7,B,{b:1});y+=7;
+ cell(X,y,120,7,"Note de zone = B/A   (note 0 si B/A < 0,7)",{b:1,fill:GR,al:"l"});cell(X+120,y,60,7,f2(r),{b:1});y+=7;
+ cell(X,y,120,7,"Résultat de contrôle   (note 1 si B/A >= 0,7)",{b:1,fill:GR,al:"l"});cell(X+120,y,60,7,ok?"1 - Conforme":"0 - Non conforme",{b:1,fill:ok?OKC:KOC});y+=10;
+ cell(X,y,90,20,"");cell(X+90,y,90,20,"");doc.setFont("helvetica","normal");doc.setFontSize(8);
+ doc.text("Visa du contrôleur :",X+2,y+4);doc.text("Visa de l'agent :",X+92,y+4);y+=23;
+ doc.rect(X,y,W,24);doc.text("Observation :",X+2,y+4);doc.text(doc.splitTextToSize(T(row[10]||""),W-4).slice(0,5),X+2,y+9);
+ return doc.output("blob")}
+function dl(row){try{if(!window.jspdf)return Promise.reject();
+ const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
+ const a=document.createElement("a");a.href=URL.createObjectURL(pdf(row));a.download=nm;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}catch(e){return Promise.reject(e)}}
+function grp(k,fmt){const m={};res.forEach(r=>(m[r[k]]??=[]).push(r));return Object.entries(m).map(([key,a])=>({key:fmt?fmt(key):key,n:a.length,m:a.reduce((x,r)=>x+r[7],0)/a.length,o:a.filter(r=>r[8]==1).length}))}
+function block(t,rows,note){return `<div class="card"><h2>${t}</h2>${note?`<p class="sub" style="margin:0 0 6px">${note}</p>`:""}${rows.map(x=>`<div class="sr"><span>${h(x.key)}</span><div class="tr"><i style="width:${Math.round(x.m*100)}%;background:var(${x.c||(x.m>=.7?"--ok":"--ko")})"></i>${x.c?"":"<u></u>"}</div><b class="n">${x.txt||f2(x.m)+" · "+x.o+"/"+x.n}</b></div>`).join("")||'<p class="sub">Aucune donnée.</p>'}</div>`}
+function stat(){
+ const n=res.length,o=res.filter(r=>r[8]==1).length,avg=n?res.reduce((x,r)=>x+r[7],0)/n:0;
+ const fq={};res.forEach(r=>{const g=G.find(x=>x.name===r[2]);if(r[9]&&g)g.crit.forEach((c,j)=>{const k=r[2]+" – "+c[1],e=fq[k]??=[0,0];e[1]++;if(r[9][j]!==1)e[0]++})});
+ const top=Object.entries(fq).filter(e=>e[1][0]).sort((a,b)=>b[1][0]/b[1][1]-a[1][0]/a[1][1]||b[1][0]-a[1][0]).slice(0,8).map(([k,e])=>({key:k,m:e[0]/e[1],c:"--ko",txt:e[0]+"/"+e[1]}));
+ const so=a=>a.sort((x,y)=>y.m-x.m);
+ return `<div class="card"><h2>Statistiques</h2><div class="tot" style="margin-top:8px"><div><span>Contrôles</span><b>${n}</b></div><div><span>Taux de conformité</span><b>${n?Math.round(100*o/n)+" %":"–"}</b></div><div><span>Note de zone moyenne (B/A)</span><b>${n?f2(avg):"–"}</b></div><div><span>Non conformes</span><b>${n-o}</b></div></div></div>`
+ +block("Par famille",so(grp(2)),"Note de zone moyenne ; trait pointillé = seuil 0,70.")+block("Par site",so(grp(0)))+block("Par contrôleur",so(grp(5)))
+ +block("Par date",grp(3,fd).sort((a,b)=>a.key.split("/").reverse().join().localeCompare(b.key.split("/").reverse().join())))
+ +(top.length?block("Critères les plus souvent non conformes",top,"Calculé sur les contrôles enregistrés avec le détail des notes."):"")}
+async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});return j}
+const adm=()=>me&&me.role==="admin";
+async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
+async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
+async function putUser(n,c,r){await api("/api/users","POST",{name:n,code:c,role:r});US=(await api("/api/users")).users}
+async function delUser(id){await api("/api/users/"+id,"DELETE");US=(await api("/api/users")).users}
+function who(){$("#who").innerHTML=me?`${h(me.name)} · <button class="x" id="out" style="font-size:13px;text-decoration:underline">Déconnexion</button>`:"";
+ if(me)$("#out").onclick=()=>{api("/api/logout","POST").catch(()=>{}).finally(()=>{me=null;draw()})}}
+let gm="";
+function gate(){
+ $("#nav").innerHTML="";$("#kpi").textContent="–";$("#who").innerHTML="";
+ const b=!usersReady?'<p class="sub">Chargement…</p>':`<h2>Connexion</h2><form id="lg" class="meta"><label>Identifiant<input name="n" required autocomplete="username"></label><label>Code d’accès<input name="c" type="password" required autocomplete="current-password"></label><div class="bar" style="margin:0;align-self:end"><button class="btn">Entrer</button></div></form>`;
+ $("#main").innerHTML=`<div class="card" style="max-width:560px;margin:24px auto">${b}${gm?`<p class="msg ko">${h(gm)}</p>`:""}</div>`;
+ const f=$("#lg");if(f)f.onsubmit=async e=>{e.preventDefault();gm="";
+  try{me=(await api("/api/login","POST",{name:f.n.value.trim(),code:f.c.value})).user;await loadData();
+   st.forEach(s=>{if(!s.ctl&&lists.ctl.includes(me.name))s.ctl=me.name});route()}
+  catch(x){me=null;gm=x.status===429?"Trop d’essais. Réessayez dans quelques minutes.":"Identifiant ou code incorrect.";draw()}}}
+function acces(){return `<div class="card"><h2>Utilisateurs</h2><div class="tw"><table><thead><tr><th>Nom</th><th>Rôle</th><th></th></tr></thead><tbody>${US.map(u=>`<tr><td>${h(u.name)}</td><td>${u.role==="admin"?"Administrateur":"Contrôleur"}</td><td>${u.id===me.id?"":`<button class="x" data-du="${h(u.id)}" title="Supprimer">×</button>`}</td></tr>`).join("")}</tbody></table></div></div>
+<div class="card"><h2>Ajouter ou modifier une personne</h2><form id="au" class="meta"><label>Nom<input name="n" required></label><label>Code d’accès (8 caractères min.)<input name="c" type="password" minlength="8" required autocomplete="new-password"></label><label>Rôle<select name="r"><option value="user">Contrôleur</option><option value="admin">Administrateur</option></select></label><div class="bar" style="margin:0;align-self:end"><button class="btn">Enregistrer</button></div></form>
+<p class="sub">Un nom déjà existant voit son code remplacé. Les codes sont conservés sous forme chiffrée.</p>${msg?`<p class="msg ${msg[0]}">${h(msg[1])}</p>`:""}</div>`}
+function draw(){
+ if(!me){gate();return}
+ nav();kpi();who();const m=$("#main"),id=tabs[tab].id;
+ m.innerHTML=id==="acces"?acces():id==="stat"?stat():id==="resultats"?resultats():id==="presentation"?presentation():id==="liste"?liste():grille(tab);
+ if(tab<G.length){
+  m.querySelectorAll("[data-f]").forEach(el=>el.oninput=()=>{st[tab][el.dataset.f]=el.value});
+  m.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st[tab].n[+b.dataset.j]=+b.dataset.v;msg=null;draw()});
+  $("#save").onclick=()=>{const s=st[tab],t=calc(tab);
+   if(!s.site||!s.rep||!s.ctl){msg=["ko","Veuillez renseigner toutes les listes déroulantes avant de valider."];draw();return}
+   const row=[s.site,s.rep,G[tab].name,s.date,s.time,s.ctl,t.B,Math.round(t.r*10000)/10000,t.ok,s.n.slice(),s.obs],at=tab;
+   res.push(row);const q=api("/api/results","POST",{row}).then(r=>{row.id=r.id}),p=dl(row);st[tab]=fresh(G[tab]);msg=["ok","Contrôle enregistré. Génération du PDF…"];draw();
+   Promise.allSettled([q,p]).then(([a,b])=>{
+    if(a.status==="rejected"){res=res.filter(x=>x!==row);msg=["ko","Échec de l’enregistrement sur le serveur : reconnectez-vous puis recommencez."]}
+    else msg=b.status==="fulfilled"?["ok","Contrôle enregistré · PDF téléchargé."]:["ok","Contrôle enregistré. PDF non téléchargé : utilisez le bouton PDF dans Résultats."];
+    if(tab===at)draw()})};
+  $("#reset").onclick=()=>{st[tab]=fresh(G[tab]);msg=null;draw()};
+ }else if(id==="resultats"){
+  m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.del];api("/api/results/"+r.id,"DELETE").catch(()=>{}).finally(()=>loadData().then(draw))});
+  m.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>{dl(res[+b.dataset.pdf]).then(()=>{msg=["ok","PDF téléchargé."];draw()}).catch(()=>{msg=["ko","PDF non téléchargé."];draw()})});
+  if($("#clr"))$("#clr").onclick=()=>{if(res.length&&!$("#clr").dataset.ok){$("#clr").dataset.ok=1;$("#clr").textContent="Confirmer la suppression";return}api("/api/results","DELETE").catch(()=>{}).finally(()=>loadData().then(draw))};
+  $("#csv").onclick=async()=>{const t=["Site;Repère zone;Famille;Date;Heure;Contrôleur;Note coefficientée;Note de zone;Résultat",...res.map(r=>r.slice(0,9).join(";"))].join("\n");
+   try{await navigator.clipboard.writeText(t);msg=["ok","CSV copié dans le presse-papiers."]}catch(e){msg=["ko","Copie impossible dans ce navigateur."]}draw()};
+ }else if(id==="acces"){
+  m.querySelectorAll("[data-du]").forEach(b=>b.onclick=async()=>{try{await delUser(b.dataset.du)}catch(e){msg=["ko","Suppression impossible."]}draw()});
+  $("#au").onsubmit=async e=>{e.preventDefault();const f=e.target,n=f.n.value.trim(),c=f.c.value;
+   try{await putUser(n,c,f.r.value);if(!lists.ctl.includes(n)){lists.ctl.push(n);sv("l_ctl",lists.ctl)}msg=["ok","Accès enregistré pour "+n+"."]}catch(x){msg=["ko","Enregistrement impossible."]}draw()};
+ }else if(id==="liste"){
+  m.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lists[b.dataset.l].splice(+b.dataset.i,1);sv("l_"+b.dataset.l,lists[b.dataset.l]);draw()});
+  m.querySelectorAll("[data-add]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=f.querySelector("input").value.trim(),k=f.dataset.add;if(v&&!lists[k].includes(v)){lists[k].push(v);sv("l_"+k,lists[k])}draw()});
+ }
+}
+startSession();
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
