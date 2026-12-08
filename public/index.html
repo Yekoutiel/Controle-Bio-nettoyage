@@ -320,9 +320,9 @@ function draw(){
   m.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lists[b.dataset.l].splice(+b.dataset.i,1);sv("l_"+b.dataset.l,lists[b.dataset.l]);draw()});
   m.querySelectorAll("[data-add]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=f.querySelector("input").value.trim(),k=f.dataset.add;if(v&&!lists[k].includes(v)){lists[k].push(v);sv("l_"+k,lists[k])}draw()});
   const bulk=$("#bulkReps");
-  if(bulk)bulk.onsubmit=async e=>{
+  if(bulk)bulk.addEventListener("submit",async e=>{
    e.preventDefault();
-   const pasted=bulk.elements.items.value.split(/\r?\n/).map(v=>v.trim().slice(0,100)).filter(Boolean);
+   const pasted=(bulk.querySelector('textarea[name="items"]')?.value||"").split(/\r?\n/).map(v=>v.trim().slice(0,100)).filter(Boolean);
    const seen=new Set(lists.reps.map(v=>String(v).trim().toLocaleLowerCase("fr-FR")));
    const added=[];
    for(const value of pasted){const key=value.toLocaleLowerCase("fr-FR");if(!seen.has(key)){seen.add(key);added.push(value)}}
@@ -336,7 +336,7 @@ function draw(){
     msg=["ok",toAdd.length+" repère(s) ajouté(s) avec succès."+(added.length>toAdd.length?" La limite de 500 repères a été atteinte.":"")];
    }catch(err){msg=["ko","Enregistrement impossible sur le serveur. Vérifiez votre connexion puis réessayez."]}
    draw();
-  };
+  });
  }
 }
 startSession();
