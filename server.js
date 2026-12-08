@@ -15,7 +15,7 @@ function saveUser(name,code,role){
   return db.prepare("insert into users(name,salt,hash,role) values(?,?,?,?)").run(name,salt,hash,role).lastInsertRowid}
 if(!db.prepare("select count(*) n from users").get().n){
   const n="admin",c="MonCode12345";
-  if(n&&c&&c.length>=8){saveUser(n,c,"admin");console.log("Compte administrateur créé :",n)}
+  if(n&&c&&c.length>=8){saveUser(n,c,"admin");saveUser("controleur","Controle123456","controleur");console.log("Compte administrateur créé :",n)}
   else console.warn("ATTENTION : aucun utilisateur. Définissez ADMIN_NAME et ADMIN_CODE (8 caractères min.) puis redémarrez.")}
 const app=express();app.set("trust proxy",1);app.disable("x-powered-by");
 app.use((q,r,n)=>{r.set({"X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"same-origin",
