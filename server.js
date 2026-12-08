@@ -14,7 +14,7 @@ function saveUser(name,code,role){
   if(ex){db.prepare("update users set salt=?,hash=?,role=? where id=?").run(salt,hash,role,ex.id);db.prepare("delete from sessions where uid=?").run(ex.id);return ex.id}
   return db.prepare("insert into users(name,salt,hash,role) values(?,?,?,?)").run(name,salt,hash,role).lastInsertRowid}
 if(!db.prepare("select count(*) n from users").get().n){
-  const n=process.env.ADMIN_NAME,c=process.env.ADMIN_CODE;
+  const n="admin",c="MonCode12345";
   if(n&&c&&c.length>=8){saveUser(n,c,"admin");console.log("Compte administrateur créé :",n)}
   else console.warn("ATTENTION : aucun utilisateur. Définissez ADMIN_NAME et ADMIN_CODE (8 caractères min.) puis redémarrez.")}
 const app=express();app.set("trust proxy",1);app.disable("x-powered-by");
