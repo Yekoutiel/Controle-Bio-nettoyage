@@ -245,7 +245,14 @@ function stat(){
  +block("Par famille",so(grp(2)),"Note de zone moyenne ; trait pointillé = seuil 0,70.")+block("Par site",so(grp(0)))+block("Par contrôleur",so(grp(5)))
  +block("Par date",grp(3,fd).sort((a,b)=>a.key.split("/").reverse().join().localeCompare(b.key.split("/").reverse().join())))
  +(top.length?block("Critères les plus souvent non conformes",top,"Calculé sur les contrôles enregistrés avec le détail des notes."):"")}
-async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});return j}
+async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok){
+  console.error("ERREUR API :", {
+    url: u,
+    status: r.status,
+    reponse: j
+  });
+  throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});
+}return j}
 const adm=()=>me&&me.role==="admin";
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){
