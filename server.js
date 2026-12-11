@@ -601,6 +601,205 @@ app.delete("/api/users/:id", auth, admin, asyncHandler(async (q, r) => {
   r.json({ ok: 1 });
 }));
 
+// ==========================================
+// GESTION DES PARAMÈTRES ET DESTINATAIRES EMAIL
+// ==========================================
+
+// CONSULTER LA CONFIGURATION EMAIL
+app.get("/api/mail/settings", auth, admin, asyncHandler(async (q, r) => {
+  const result = await db.query(
+    "SELECT sender_email, smtp_host, smtp_port, smtp_secure, smtp_user, smtp_pass_enc FROM mail_settings WHERE id=1"
+  );
+
+  const s = result.rows[0];
+
+  r.json({
+    settings: s ? {
+      sender_email: s.sender_email,
+      smtp_host: s.smtp_host,
+      smtp_port: s.smtp_port,
+      smtp_secure: s.smtp_secure,
+      smtp_user: s.smtp_user,
+      passwordConfigured: Boolean(s.smtp_pass_enc)
+    } : {
+      sender_email: "",
+      smtp_host: "",
+      smtp_port: 587,
+      smtp_secure: false,
+      smtp_user: "",
+      passwordConfigured: false
+    }
+  });
+}));
+
+// MODIFIER LA CONFIGURATION SMTP
+app.put("/api/mail/settings", auth, admin, asyncHandler(async (q, r) => {
+  const b = q.body || {};
+
+  const sender = String(b.sender_email || "").trim();
+  const host = String(b.smtp_host || "").trim();
+  const user = String(b.smtp_user || "").trim();
+  const password = String(b.smtp_password || "");
+  const port = Number(b.smtp_port);
+  const secure = b.smtp_secure === true;
+
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (
+    !validEmail.test(sender) ||
+    !host ||
+    host.length > 255 ||
+    !user ||
+    user.length > 255 ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535 ||
+    password.length > 1000
+  ) {
+    return r.status(400).json({
+      error: "Paramètres SMTP invalides"
+    });
+  }
+
+  const existing = await db.query(
+    "SELECT smtp_pass_enc FROM mail_settings WHERE id=1"
+  );
+
+  let encryptedPassword = existing.rows[0]?.smtp_pass_enc || "";
+
+  if (password.length > 0) {
+    encryptedPassword = encryptMailPassword(password);
+  }
+
+  if (!encryptedPassword) {
+    return r.status(400).json({
+      error: "Le mot de passe SMTP est obligatoire lors de la première configuration"
+    });
+  }
+
+  await db.query(
+    `INSERT INTO mail_settings
+      (id, sender_email, smtp_host, smtp_port, smtp_secure, smtp_user, smtp_pass_enc)
+     VALUES (1, $1, $2, $3, $4, $5, $6)
+     ON CONFLICT(id) DO UPDATE SET
+       sender_email=EXCLUDED.sender_email,
+       smtp_host=EXCLUDED.smtp_host,
+       smtp_port=EXCLUDED.smtp_port,
+       smtp_secure=EXCLUDED.smtp_secure,
+       smtp_user=EXCLUDED.smtp_user,
+       smtp_pass_enc=EXCLUDED.smtp_pass_enc`,
+    [sender, host, port, secure, user, encryptedPassword]
+  );
+
+  r.json({ ok: 1 });
+}));
+
+// CONSULTER LES DESTINATAIRES
+app.get("/api/mail/recipients", auth, admin, asyncHandler(async (q, r) => {
+  const result = await db.query(
+    "SELECT id, email FROM mail_recipients ORDER BY email"
+  );
+
+  r.json({ recipients: result.rows });
+}));
+
+// AJOUTER UN DESTINATAIRE
+app.post("/api/mail/recipients", auth, admin, asyncHandler(async (q, r) => {
+  const email = String((q.body || {}).email || "").trim().toLowerCase();
+
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    return r.status(400).json({
+      error: "Adresse email invalide"
+    });
+  }
+
+  const result = await db.query(
+    `INSERT INTO mail_recipients(email)
+     VALUES($1)
+     ON CONFLICT(email) DO NOTHING
+     RETURNING id, email`,
+    [email]
+  );
+
+  if (!result.rows.length) {
+    return r.status(409).json({
+      error: "Cette adresse email existe déjà"
+    });
+  }
+
+  r.json({ recipient: result.rows[0] });
+}));
+
+// SUPPRIMER UN DESTINATAIRE
+app.delete("/api/mail/recipients/:id", auth, admin, asyncHandler(async (q, r) => {
+  const id = Number(q.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return r.status(400).json({
+      error: "Identifiant invalide"
+    });
+  }
+
+  await db.query(
+    "DELETE FROM mail_recipients WHERE id=$1",
+    [id]
+  );
+
+  r.json({ ok: 1 });
+}));
+
+// ENVOYER UN EMAIL DE TEST
+app.post("/api/mail/test", auth, admin, asyncHandler(async (q, r) => {
+  const settingsResult = await db.query(
+    "SELECT * FROM mail_settings WHERE id=1"
+  );
+
+  const s = settingsResult.rows[0];
+
+  if (!s || !s.smtp_pass_enc) {
+    return r.status(400).json({
+      error: "Configuration SMTP incomplète"
+    });
+  }
+
+  const recipientsResult = await db.query(
+    "SELECT email FROM mail_recipients ORDER BY email"
+  );
+
+  const recipients = recipientsResult.rows.map(x => x.email);
+
+  if (!recipients.length) {
+    return r.status(400).json({
+      error: "Ajoutez au moins un destinataire avant le test"
+    });
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: s.smtp_host,
+    port: s.smtp_port,
+    secure: s.smtp_secure,
+    auth: {
+      user: s.smtp_user,
+      pass: decryptMailPassword(s.smtp_pass_enc)
+    },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000
+  });
+
+  await transporter.sendMail({
+    from: s.sender_email,
+    to: recipients,
+    subject: "Test - Contrôle qualité des prestations",
+    text: "Ceci est un email de test. La configuration d'envoi des emails de votre application fonctionne."
+  });
+
+  r.json({ ok: 1 });
+}));
+
 // FICHIER jsPDF
 app.get("/vendor/jspdf.umd.min.js", (q, r) => {
   r.sendFile(require.resolve("jspdf/dist/jspdf.umd.min.js"));
