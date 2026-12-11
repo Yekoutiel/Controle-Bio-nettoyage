@@ -605,94 +605,45 @@ app.delete("/api/users/:id", auth, admin, asyncHandler(async (q, r) => {
 // GESTION DES PARAMÈTRES ET DESTINATAIRES EMAIL
 // ==========================================
 
+
 // CONSULTER LA CONFIGURATION EMAIL
 app.get("/api/mail/settings", auth, admin, asyncHandler(async (q, r) => {
   const result = await db.query(
-    "SELECT sender_email, smtp_host, smtp_port, smtp_secure, smtp_user, smtp_pass_enc FROM mail_settings WHERE id=1"
+    "SELECT sender_email FROM mail_settings WHERE id=1"
   );
 
   const s = result.rows[0];
 
   r.json({
-    settings: s ? {
-      sender_email: s.sender_email,
-      smtp_host: s.smtp_host,
-      smtp_port: s.smtp_port,
-      smtp_secure: s.smtp_secure,
-      smtp_user: s.smtp_user,
-      passwordConfigured: Boolean(s.smtp_pass_enc)
-    } : {
-      sender_email: "",
-      smtp_host: "",
-      smtp_port: 587,
-      smtp_secure: false,
-      smtp_user: "",
-      passwordConfigured: false
+    settings: {
+      sender_email: s ? s.sender_email : ""
     }
   });
 }));
 
-// MODIFIER LA CONFIGURATION SMTP
+// ENREGISTRER L'ADRESSE EMAIL D'EXPEDITION
 app.put("/api/mail/settings", auth, admin, asyncHandler(async (q, r) => {
-  const b = q.body || {};
-
-  const sender = String(b.sender_email || "").trim();
-  const host = String(b.smtp_host || "").trim();
-  const user = String(b.smtp_user || "").trim();
-  const password = String(b.smtp_password || "");
-  const port = Number(b.smtp_port);
-  const secure = b.smtp_secure === true;
+  const sender = String((q.body || {}).sender_email || "").trim().toLowerCase();
 
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (
-    !validEmail.test(sender) ||
-    !host ||
-    host.length > 255 ||
-    !user ||
-    user.length > 255 ||
-    !Number.isInteger(port) ||
-    port < 1 ||
-    port > 65535 ||
-    password.length > 1000
-  ) {
+  if (!validEmail.test(sender) || sender.length > 254) {
     return r.status(400).json({
-      error: "Paramètres SMTP invalides"
-    });
-  }
-
-  const existing = await db.query(
-    "SELECT smtp_pass_enc FROM mail_settings WHERE id=1"
-  );
-
-  let encryptedPassword = existing.rows[0]?.smtp_pass_enc || "";
-
-  if (password.length > 0) {
-    encryptedPassword = encryptMailPassword(password);
-  }
-
-  if (!encryptedPassword) {
-    return r.status(400).json({
-      error: "Le mot de passe SMTP est obligatoire lors de la première configuration"
+      error: "Adresse e-mail invalide."
     });
   }
 
   await db.query(
-    `INSERT INTO mail_settings
-      (id, sender_email, smtp_host, smtp_port, smtp_secure, smtp_user, smtp_pass_enc)
-     VALUES (1, $1, $2, $3, $4, $5, $6)
+    `INSERT INTO mail_settings (id, sender_email)
+     VALUES (1, $1)
      ON CONFLICT(id) DO UPDATE SET
-       sender_email=EXCLUDED.sender_email,
-       smtp_host=EXCLUDED.smtp_host,
-       smtp_port=EXCLUDED.smtp_port,
-       smtp_secure=EXCLUDED.smtp_secure,
-       smtp_user=EXCLUDED.smtp_user,
-       smtp_pass_enc=EXCLUDED.smtp_pass_enc`,
-    [sender, host, port, secure, user, encryptedPassword]
+       sender_email = EXCLUDED.sender_email`,
+    [sender]
   );
 
   r.json({ ok: 1 });
 }));
+
 
 // CONSULTER LES DESTINATAIRES
 app.get("/api/mail/recipients", auth, admin, asyncHandler(async (q, r) => {
