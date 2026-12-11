@@ -429,7 +429,7 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
     w[11] !== "contradictoire" ||
     (w[16].length > 0 && w[17].length > 0);
 
-  if (
+if (
     !validHeader ||
     !validScores ||
     !validAnswers ||
@@ -441,6 +441,20 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
     !validSignatures ||
     !signaturesRequired
   ) {
+    console.log("ERREUR VALIDATION :", {
+      longueur: w.length,
+      validHeader,
+      validScores,
+      validAnswers,
+      validObservation,
+      validType,
+      validAgent,
+      validStamp,
+      validPhotos,
+      validSignatures,
+      signaturesRequired
+    });
+
     return r.status(400).json({
       error: "Données invalides ou signatures manquantes"
     });
