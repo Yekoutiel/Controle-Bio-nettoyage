@@ -464,10 +464,7 @@ Promise.allSettled([q,p,m]).then(([a,b,c])=>{
   if(tab===at)draw();
 });
 
-   Promise.allSettled([q,p]).then(([a,b])=>{
-    if(a.status==="rejected"){res=res.filter(x=>x!==row);msg=["ko","Échec de l’enregistrement sur le serveur : reconnectez-vous puis recommencez."]}
-    else msg=b.status==="fulfilled"?["ok","Contrôle enregistré · PDF téléchargé."]:["ok","Contrôle enregistré. PDF non téléchargé : utilisez le bouton PDF dans Résultats."];
-    if(tab===at)draw()})};
+
   $("#reset").onclick=()=>{st[tab]=fresh(G[tab]);msg=null;draw()};
  }else if(id==="resultats"){
   m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.del];api("/api/results/"+r.id,"DELETE").catch(()=>{}).finally(()=>loadData().then(draw))});
