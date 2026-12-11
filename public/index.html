@@ -456,15 +456,6 @@ function draw(){
       const f=$("#mailSettings");
 
       f.sender_email.value=s.sender_email||"";
-      f.smtp_host.value=s.smtp_host||"";
-      f.smtp_port.value=s.smtp_port||587;
-      f.smtp_user.value=s.smtp_user||"";
-      f.smtp_secure.checked=!!s.smtp_secure;
-
-      $("#mailPasswordStatus").textContent=
-        s.passwordConfigured
-        ? "Mot de passe SMTP enregistré. Laissez le champ vide pour le conserver."
-        : "Aucun mot de passe SMTP enregistré.";
 
       const container=$("#mailRecipients");
 
