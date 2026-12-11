@@ -751,17 +751,26 @@ app.delete("/api/mail/recipients/:id", auth, admin, asyncHandler(async (q, r) =>
   r.json({ ok: 1 });
 }));
 
-// ENVOYER UN EMAIL DE TEST
+
+// ENVOYER UN EMAIL DE TEST VIA L'API BREVO
 app.post("/api/mail/test", auth, admin, asyncHandler(async (q, r) => {
+  const apiKey = process.env.BREVO_API_KEY;
+
+  if (!apiKey) {
+    return r.status(500).json({
+      error: "La clé API Brevo est absente de Render."
+    });
+  }
+
   const settingsResult = await db.query(
-    "SELECT * FROM mail_settings WHERE id=1"
+    "SELECT sender_email FROM mail_settings WHERE id=1"
   );
 
   const s = settingsResult.rows[0];
 
-  if (!s || !s.smtp_pass_enc) {
+  if (!s || !s.sender_email) {
     return r.status(400).json({
-      error: "Configuration SMTP incomplète"
+      error: "Adresse e-mail d'expédition manquante."
     });
   }
 
@@ -769,33 +778,43 @@ app.post("/api/mail/test", auth, admin, asyncHandler(async (q, r) => {
     "SELECT email FROM mail_recipients ORDER BY email"
   );
 
-  const recipients = recipientsResult.rows.map(x => x.email);
+  const recipients = recipientsResult.rows.map(x => ({
+    email: x.email
+  }));
 
   if (!recipients.length) {
     return r.status(400).json({
-      error: "Ajoutez au moins un destinataire avant le test"
+      error: "Ajoutez au moins un destinataire avant le test."
     });
   }
 
-  const transporter = nodemailer.createTransport({
-    host: s.smtp_host,
-    port: s.smtp_port,
-    secure: s.smtp_secure,
-    auth: {
-      user: s.smtp_user,
-      pass: decryptMailPassword(s.smtp_pass_enc)
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "accept": "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json"
     },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000
+    body: JSON.stringify({
+      sender: {
+        name: "Contrôle qualité des prestations",
+        email: s.sender_email
+      },
+      to: recipients,
+      subject: "Test - Contrôle qualité des prestations",
+      textContent: "Ceci est un e-mail de test. La configuration de l'envoi des e-mails de votre application fonctionne."
+    })
   });
 
-  await transporter.sendMail({
-    from: s.sender_email,
-    to: recipients,
-    subject: "Test - Contrôle qualité des prestations",
-    text: "Ceci est un email de test. La configuration d'envoi des emails de votre application fonctionne."
-  });
+  if (!response.ok) {
+    const errorText = await response.text();
+
+    console.error("Erreur API Brevo :", response.status, errorText);
+
+    return r.status(502).json({
+      error: "Brevo a refusé l'envoi. Vérifiez la configuration de votre compte et de votre adresse expéditrice."
+    });
+  }
 
   r.json({ ok: 1 });
 }));
