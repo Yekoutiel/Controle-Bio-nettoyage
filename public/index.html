@@ -607,9 +607,6 @@ $("#mailSettings").onsubmit=async e=>{
 
     draw();
   };
-
-}else if(id==="liste"){
-
  }else if(id==="liste"){
   m.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lists[b.dataset.l].splice(+b.dataset.i,1);sv("l_"+b.dataset.l,lists[b.dataset.l]);draw()});
   m.querySelectorAll("[data-add]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=f.querySelector("input").value.trim(),k=f.dataset.add;if(v&&!lists[k].includes(v)){lists[k].push(v);sv("l_"+k,lists[k])}draw()});
