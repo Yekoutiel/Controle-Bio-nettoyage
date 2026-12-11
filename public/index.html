@@ -234,6 +234,32 @@ function pdf(row){
 function dl(row){try{if(!window.jspdf)return Promise.reject();
  const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
  const a=document.createElement("a");a.href=URL.createObjectURL(pdf(row));a.download=nm;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}catch(e){return Promise.reject(e)}}
+  
+// CONVERSION DU PDF EN BASE64
+function blobToBase64(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      resolve(String(reader.result).split(",")[1]||"");
+    };
+    reader.onerror=()=>reject(reader.error||new Error("Lecture du PDF impossible."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// ENVOI DU PDF AUX DESTINATAIRES ENREGISTRES
+async function sendPdf(row){
+  const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
+
+  const blob=pdf(row);
+  const pdfBase64=await blobToBase64(blob);
+
+  await api("/api/mail/send-pdf","POST",{
+    filename:nm,
+    pdfBase64:pdfBase64
+  });
+}
+
 function grp(k,fmt){const m={};res.forEach(r=>(m[r[k]]??=[]).push(r));return Object.entries(m).map(([key,a])=>({key:fmt?fmt(key):key,n:a.length,m:a.reduce((x,r)=>x+r[7],0)/a.length,o:a.filter(r=>r[8]==1).length}))}
 function block(t,rows,note){return `<div class="card"><h2>${t}</h2>${note?`<p class="sub" style="margin:0 0 6px">${note}</p>`:""}${rows.map(x=>`<div class="sr"><span>${h(x.key)}</span><div class="tr"><i style="width:${Math.round(x.m*100)}%;background:var(${x.c||(x.m>=.7?"--ok":"--ko")})"></i>${x.c?"":"<u></u>"}</div><b class="n">${x.txt||f2(x.m)+" · "+x.o+"/"+x.n}</b></div>`).join("")||'<p class="sub">Aucune donnée.</p>'}</div>`}
 function stat(){
@@ -401,7 +427,43 @@ function draw(){
    if(s.controlType==="contradictoire"&&(!s.sigCtl||!s.sigAgent)){msg=["ko","Les signatures du contrôleur et de l’agent sont obligatoires pour un contrôle contradictoire."];draw();return}
    const stamp=new Date(),stampDate=stamp.toLocaleDateString("fr-FR"),stampTime=stamp.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
    const row=[s.site,s.rep,G[tab].name,s.date,s.time,s.ctl,t.B,Math.round(t.r*10000)/10000,t.ok,s.n.slice(),s.obs,s.controlType,s.agent,stampDate,stampTime,(s.photos||[]).slice(),s.sigCtl||"",s.controlType==="contradictoire"?s.sigAgent:""],at=tab;
-   res.push(row);const q=api("/api/results","POST",{row}).then(r=>{row.id=r.id}),p=dl(row);st[tab]=fresh(G[tab]);msg=["ok","Contrôle enregistré. Génération du PDF…"];draw();
+   
+res.push(row);
+
+const q=api("/api/results","POST",{row}).then(r=>{
+  row.id=r.id;
+  return r;
+});
+
+const p=dl(row);
+
+// ENVOI EMAIL UNIQUEMENT APRES ENREGISTREMENT REUSSI
+const m=q.then(()=>sendPdf(row));
+
+st[tab]=fresh(G[tab]);
+msg=["ok","Enregistrement du contrôle et génération du PDF…"];
+draw();
+
+Promise.allSettled([q,p,m]).then(([a,b,c])=>{
+
+  if(a.status==="rejected"){
+    res=res.filter(x=>x!==row);
+    msg=["ko","Échec de l’enregistrement sur le serveur : reconnectez-vous puis recommencez."];
+  }else{
+    if(b.status==="fulfilled"&&c.status==="fulfilled"){
+      msg=["ok","Contrôle enregistré · PDF téléchargé et envoyé par e-mail."];
+    }else if(b.status==="fulfilled"&&c.status==="rejected"){
+      msg=["ko","Contrôle enregistré et PDF téléchargé, mais échec de l'envoi par e-mail."];
+    }else if(b.status==="rejected"&&c.status==="fulfilled"){
+      msg=["ko","Contrôle enregistré et e-mail envoyé, mais PDF non téléchargé."];
+    }else{
+      msg=["ko","Contrôle enregistré, mais échec du téléchargement et de l'envoi du PDF."];
+    }
+  }
+
+  if(tab===at)draw();
+});
+
    Promise.allSettled([q,p]).then(([a,b])=>{
     if(a.status==="rejected"){res=res.filter(x=>x!==row);msg=["ko","Échec de l’enregistrement sur le serveur : reconnectez-vous puis recommencez."]}
     else msg=b.status==="fulfilled"?["ok","Contrôle enregistré · PDF téléchargé."]:["ok","Contrôle enregistré. PDF non téléchargé : utilisez le bouton PDF dans Résultats."];
