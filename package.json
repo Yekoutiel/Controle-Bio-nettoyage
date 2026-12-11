@@ -1,3 +1,4 @@
+
 {
   "name": "controle-qualite",
   "version": "1.0.0",
@@ -12,6 +13,7 @@
   "dependencies": {
     "express": "^4.21.0",
     "jspdf": "2.5.1",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "nodemailer": "^7.0.10"
   }
 }
