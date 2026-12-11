@@ -3,6 +3,7 @@ const { Pool } = require("pg");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
+const nodemailer = require("nodemailer");
 
 const PORT = process.env.PORT || 3000;
 
@@ -46,6 +47,22 @@ async function initDb() {
       token TEXT PRIMARY KEY,
       uid INTEGER,
       exp BIGINT
+    );
+
+    CREATE TABLE IF NOT EXISTS mail_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      sender_email TEXT NOT NULL DEFAULT '',
+      smtp_host TEXT NOT NULL DEFAULT '',
+      smtp_port INTEGER NOT NULL DEFAULT 587,
+      smtp_secure BOOLEAN NOT NULL DEFAULT false,
+      smtp_user TEXT NOT NULL DEFAULT '',
+      smtp_pass_enc TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS mail_recipients (
+      id SERIAL PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      created TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 
