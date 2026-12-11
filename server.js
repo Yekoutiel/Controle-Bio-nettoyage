@@ -297,43 +297,6 @@ app.get("/api/data", auth, asyncHandler(async (q, r) => {
   r.json({ lists, results });
 }));
 
-// ENREGISTREMENT DES CONTRÔLES
-app.post("/api/results", auth, asyncHandler(async (q, r) => {
-  const w = q.body && q.body.row;
-
-  if (!Array.isArray(w)) {
-    return r.status(400).json({ error: "Données invalides" });
-  }
-
-  // COMPATIBILITÉ AVEC LES ANCIENS CONTRÔLES
-  if (w.length >= 9 && w.length <= 11) {
-    const validOld =
-      w.slice(0, 6).every(
-        x => typeof x === "string" && x.length < 200
-      ) &&
-      w.slice(6, 9).every(Number.isFinite);
-
-    if (!validOld) {
-      return r.status(400).json({ error: "Données invalides" });
-    }
-
-    const oldRow = [
-      ...w.slice(0, 9),
-      Array.isArray(w[9])
-        ? w[9].slice(0, 40).map(
-            v => v === 0 || v === 1 ? v : null
-          )
-        : [],
-      String(w[10] || "").slice(0, 2000)
-    ];
-
-    const result = await db.query(
-      "INSERT INTO results(row) VALUES($1::jsonb) RETURNING id",
-      [JSON.stringify(oldRow)]
-    );
-
-    return r.json({ id: Number(result.rows[0].id) });
-  }
 
 
 // ENREGISTREMENT DES CONTRÔLES
