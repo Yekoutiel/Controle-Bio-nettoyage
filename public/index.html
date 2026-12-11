@@ -507,27 +507,24 @@ function draw(){
     }
   })();
 
-  // ENREGISTREMENT DES PARAMETRES SMTP
-  $("#mailSettings").onsubmit=async e=>{
-    e.preventDefault();
-    const f=e.target;
+  
+// ENREGISTREMENT DE L'ADRESSE EMAIL D'EXPEDITION
+$("#mailSettings").onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.target;
 
-    try{
-      await api("/api/mail/settings","PUT",{
-        sender_email:f.sender_email.value.trim(),
-        smtp_host:f.smtp_host.value.trim(),
-        smtp_port:Number(f.smtp_port.value),
-        smtp_user:f.smtp_user.value.trim(),
-        smtp_password:f.smtp_password.value,
-        smtp_secure:f.smtp_secure.checked
-      });
+  try{
+    await api("/api/mail/settings","PUT",{
+      sender_email:f.sender_email.value.trim()
+    });
 
-      msg=["ok","Configuration SMTP enregistrée."];
-    }catch(e){
-      msg=["ko","Échec de l'enregistrement de la configuration SMTP."];
-    }
-    draw();
-  };
+    msg=["ok","Adresse d'expédition enregistrée."];
+  }catch(e){
+    msg=["ko","Échec de l'enregistrement de l'adresse d'expédition."];
+  }
+
+  draw();
+};
 
   // ENVOI D'UN EMAIL DE TEST
   $("#mailTest").onclick=async()=>{
