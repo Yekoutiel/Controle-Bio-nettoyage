@@ -335,8 +335,47 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
     return r.json({ id: Number(result.rows[0].id) });
   }
 
-  // NOUVEAU FORMAT : 16 CHAMPS
-  if (w.length !== 16) {
+
+// ENREGISTREMENT DES CONTRÔLES
+app.post("/api/results", auth, asyncHandler(async (q, r) => {
+  const w = q.body && q.body.row;
+
+  if (!Array.isArray(w)) {
+    return r.status(400).json({ error: "Données invalides" });
+  }
+
+  // COMPATIBILITÉ AVEC LES ANCIENS CONTRÔLES
+  if (w.length >= 9 && w.length <= 11) {
+    const validOld =
+      w.slice(0, 6).every(
+        x => typeof x === "string" && x.length < 200
+      ) &&
+      w.slice(6, 9).every(Number.isFinite);
+
+    if (!validOld) {
+      return r.status(400).json({ error: "Données invalides" });
+    }
+
+    const oldRow = [
+      ...w.slice(0, 9),
+      Array.isArray(w[9])
+        ? w[9].slice(0, 40).map(
+            v => v === 0 || v === 1 ? v : null
+          )
+        : [],
+      String(w[10] || "").slice(0, 2000)
+    ];
+
+    const result = await db.query(
+      "INSERT INTO results(row) VALUES($1::jsonb) RETURNING id",
+      [JSON.stringify(oldRow)]
+    );
+
+    return r.json({ id: Number(result.rows[0].id) });
+  }
+
+  // NOUVEAU FORMAT : 18 CHAMPS AVEC SIGNATURES
+  if (w.length !== 18) {
     return r.status(400).json({ error: "Données invalides" });
   }
 
@@ -379,6 +418,17 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
       /^data:image\/[a-z0-9.+-]+;base64,/i.test(photo)
     );
 
+  const validSignatures =
+    typeof w[16] === "string" &&
+    w[16].length <= 500000 &&
+    typeof w[17] === "string" &&
+    w[17].length <= 500000;
+
+  // Signature obligatoire pour les contrôles contradictoires
+  const signaturesRequired =
+    w[11] !== "contradictoire" ||
+    (w[16].length > 0 && w[17].length > 0);
+
   if (
     !validHeader ||
     !validScores ||
@@ -387,9 +437,13 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
     !validType ||
     !validAgent ||
     !validStamp ||
-    !validPhotos
+    !validPhotos ||
+    !validSignatures ||
+    !signaturesRequired
   ) {
-    return r.status(400).json({ error: "Données invalides" });
+    return r.status(400).json({
+      error: "Données invalides ou signatures manquantes"
+    });
   }
 
   const cleanRow = [
@@ -400,7 +454,9 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
     w[12].slice(0, 200),
     w[13].slice(0, 50),
     w[14].slice(0, 20),
-    w[15].slice(0, 20)
+    w[15].slice(0, 20),
+    w[16],
+    w[17]
   ];
 
   const result = await db.query(
@@ -410,6 +466,7 @@ app.post("/api/results", auth, asyncHandler(async (q, r) => {
 
   r.json({ id: Number(result.rows[0].id) });
 }));
+
 
 // SUPPRESSION D'UN CONTRÔLE
 app.delete("/api/results/:id", auth, admin, asyncHandler(async (q, r) => {
