@@ -479,7 +479,7 @@ Promise.allSettled([q,p,m]).then(([a,b,c])=>{
 
 $("#reset").onclick=()=>{st[tab]=fresh(G[tab]);msg=null;draw()};
 
- }else if(id==="resultats"){
+}else if(id==="resultats"){
   m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.del];api("/api/results/"+r.id,"DELETE").catch(()=>{}).finally(()=>loadData().then(draw))});
   m.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>{dl(res[+b.dataset.pdf]).then(()=>{msg=["ok","PDF téléchargé."];draw()}).catch(()=>{msg=["ko","PDF non téléchargé."];draw()})});
   if($("#clr"))$("#clr").onclick=()=>{if(res.length&&!$("#clr").dataset.ok){$("#clr").dataset.ok=1;$("#clr").textContent="Confirmer la suppression";return}api("/api/results","DELETE").catch(()=>{}).finally(()=>loadData().then(draw))};
