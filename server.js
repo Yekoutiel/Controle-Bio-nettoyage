@@ -150,7 +150,7 @@ app.use((q, r, n) => {
 });
 
 // Autorisation pour les photos
-app.use(express.json({ limit: "15mb" }));
+app.use(express.json({ limit: "30mb" }));
 
 app.use("/api", (q, r, n) => {
   if (q.method !== "GET" && q.get("X-Req") !== "1") {
@@ -769,6 +769,93 @@ app.post("/api/mail/test", auth, admin, asyncHandler(async (q, r) => {
 
   r.json({ ok: 1 });
 }));
+
+
+// ENVOI AUTOMATIQUE DU PDF DU CONTROLE VIA BREVO
+app.post("/api/mail/send-pdf", auth, asyncHandler(async (q, r) => {
+  const apiKey = process.env.BREVO_API_KEY;
+
+  if (!apiKey) {
+    return r.status(500).json({
+      error: "La clé API Brevo est absente."
+    });
+  }
+
+  const filename = String((q.body || {}).filename || "Controle.pdf");
+  const pdfBase64 = String((q.body || {}).pdfBase64 || "");
+
+  if (!pdfBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(pdfBase64)) {
+    return r.status(400).json({
+      error: "Le fichier PDF est absent ou invalide."
+    });
+  }
+
+  if (pdfBase64.length > 28 * 1024 * 1024) {
+    return r.status(413).json({
+      error: "Le PDF est trop volumineux."
+    });
+  }
+
+  const settingsResult = await db.query(
+    "SELECT sender_email FROM mail_settings WHERE id=1"
+  );
+
+  const sender = settingsResult.rows[0]?.sender_email;
+
+  if (!sender) {
+    return r.status(400).json({
+      error: "Adresse e-mail d'expédition non configurée."
+    });
+  }
+
+  const recipientsResult = await db.query(
+    "SELECT email FROM mail_recipients ORDER BY email"
+  );
+
+  const recipients = recipientsResult.rows.map(x => ({
+    email: x.email
+  }));
+
+  if (!recipients.length) {
+    return r.status(400).json({
+      error: "Aucun destinataire enregistré."
+    });
+  }
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "accept": "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      sender: {
+        name: "Contrôle qualité des prestations",
+        email: sender
+      },
+      to: recipients,
+      subject: "Rapport de contrôle qualité",
+      textContent: "Veuillez trouver en pièce jointe le PDF du contrôle qualité.",
+      attachment: [{
+        name: filename.replace(/[^A-Za-z0-9_.-]/g, "_"),
+        content: pdfBase64
+      }]
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error("Erreur envoi PDF Brevo :", response.status, errorText);
+
+    return r.status(502).json({
+      error: "Brevo n'a pas pu envoyer le PDF."
+    });
+  }
+
+  r.json({ ok: 1 });
+}));
+
 
 // FICHIER jsPDF
 app.get("/vendor/jspdf.umd.min.js", (q, r) => {
