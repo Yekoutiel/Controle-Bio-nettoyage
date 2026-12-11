@@ -322,37 +322,25 @@ function acces(){return `
   <p class="sub">Un nom déjà existant voit son code remplacé. Les codes sont conservés sous forme sécurisée.</p>
 </div>
 
+
 <div class="card">
   <h2>Envoi automatique des PDF par e-mail</h2>
-  <p class="sub">Configurez ici l'adresse d'expédition et le serveur SMTP. Le mot de passe n'est jamais affiché après son enregistrement.</p>
+  <p class="sub">L'envoi des e-mails utilise l'API Brevo. Aucun paramètre SMTP n'est nécessaire.</p>
 
   <form id="mailSettings" class="meta">
     <label>Adresse e-mail d'expédition
-      <input name="sender_email" type="email" required placeholder="exemple@domaine.fr">
+      <input name="sender_email" type="email" required
+        placeholder="psusudparis@gmail.com"
+        value="psusudparis@gmail.com">
     </label>
-    <label>Serveur SMTP
-      <input name="smtp_host" required placeholder="Ex. smtp-relay.brevo.com">
-    </label>
-    <label>Port SMTP
-      <input name="smtp_port" type="number" min="1" max="65535" value="587" required>
-    </label>
-    <label>Identifiant SMTP
-      <input name="smtp_user" required autocomplete="username">
-    </label>
-    <label>Mot de passe SMTP
-      <input name="smtp_password" type="password" autocomplete="new-password" placeholder="Laisser vide pour conserver le mot de passe actuel">
-    </label>
-    <label style="display:flex;align-items:center;gap:8px">
-      <input name="smtp_secure" type="checkbox" style="width:auto">
-      Connexion sécurisée SSL (généralement port 465)
-    </label>
-    <p id="mailPasswordStatus" class="sub">Chargement de la configuration…</p>
+
     <div class="bar" style="margin:0">
-      <button class="btn" type="submit">Enregistrer la configuration e-mail</button>
+      <button class="btn" type="submit">Enregistrer l'adresse d'expédition</button>
       <button class="btn secondary" type="button" id="mailTest">Envoyer un e-mail de test</button>
     </div>
   </form>
 </div>
+
 
 <div class="card">
   <h2>Destinataires des PDF</h2>
