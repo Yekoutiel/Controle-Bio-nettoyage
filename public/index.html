@@ -286,9 +286,93 @@ function gate(){
   try{me=(await api("/api/login","POST",{name:f.n.value.trim(),code:f.c.value})).user;await loadData();
    st.forEach(s=>{if(!s.ctl&&lists.ctl.includes(me.name))s.ctl=me.name});route()}
   catch(x){me=null;gm=x.status===429?"Trop d’essais. Réessayez dans quelques minutes.":"Identifiant ou code incorrect.";draw()}}}
-function acces(){return `<div class="card"><h2>Utilisateurs</h2><div class="tw"><table><thead><tr><th>Nom</th><th>Rôle</th><th></th></tr></thead><tbody>${US.map(u=>`<tr><td>${h(u.name)}</td><td>${u.role==="admin"?"Administrateur":"Contrôleur"}</td><td>${u.id===me.id?"":`<button class="x" data-du="${h(u.id)}" title="Supprimer">×</button>`}</td></tr>`).join("")}</tbody></table></div></div>
-<div class="card"><h2>Ajouter ou modifier une personne</h2><form id="au" class="meta"><label>Nom<input name="n" required></label><label>Code d’accès (8 caractères min.)<input name="c" type="password" minlength="8" required autocomplete="new-password"></label><label>Rôle<select name="r"><option value="user">Contrôleur</option><option value="admin">Administrateur</option></select></label><div class="bar" style="margin:0;align-self:end"><button class="btn">Enregistrer</button></div></form>
-<p class="sub">Un nom déjà existant voit son code remplacé. Les codes sont conservés sous forme chiffrée.</p>${msg?`<p class="msg ${msg[0]}">${h(msg[1])}</p>`:""}</div>`}
+
+function acces(){return `
+<div class="card">
+  <h2>Utilisateurs</h2>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Nom</th><th>Rôle</th><th></th></tr></thead>
+      <tbody>${US.map(u=>`<tr>
+        <td>${h(u.name)}</td>
+        <td>${u.role==="admin"?"Administrateur":"Contrôleur"}</td>
+        <td>${u.id===me.id?"":`<button class="x" data-du="${h(u.id)}" title="Supprimer">×</button>`}</td>
+      </tr>`).join("")}</tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Ajouter ou modifier une personne</h2>
+  <form id="au" class="meta">
+    <label>Nom<input name="n" required></label>
+    <label>Code d’accès (8 caractères min.)
+      <input name="c" type="password" minlength="8" required autocomplete="new-password">
+    </label>
+    <label>Rôle
+      <select name="r">
+        <option value="user">Contrôleur</option>
+        <option value="admin">Administrateur</option>
+      </select>
+    </label>
+    <div class="bar" style="margin:0;align-self:end">
+      <button class="btn">Enregistrer</button>
+    </div>
+  </form>
+  <p class="sub">Un nom déjà existant voit son code remplacé. Les codes sont conservés sous forme sécurisée.</p>
+</div>
+
+<div class="card">
+  <h2>Envoi automatique des PDF par e-mail</h2>
+  <p class="sub">Configurez ici l'adresse d'expédition et le serveur SMTP. Le mot de passe n'est jamais affiché après son enregistrement.</p>
+
+  <form id="mailSettings" class="meta">
+    <label>Adresse e-mail d'expédition
+      <input name="sender_email" type="email" required placeholder="exemple@domaine.fr">
+    </label>
+    <label>Serveur SMTP
+      <input name="smtp_host" required placeholder="Ex. smtp-relay.brevo.com">
+    </label>
+    <label>Port SMTP
+      <input name="smtp_port" type="number" min="1" max="65535" value="587" required>
+    </label>
+    <label>Identifiant SMTP
+      <input name="smtp_user" required autocomplete="username">
+    </label>
+    <label>Mot de passe SMTP
+      <input name="smtp_password" type="password" autocomplete="new-password" placeholder="Laisser vide pour conserver le mot de passe actuel">
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input name="smtp_secure" type="checkbox" style="width:auto">
+      Connexion sécurisée SSL (généralement port 465)
+    </label>
+    <p id="mailPasswordStatus" class="sub">Chargement de la configuration…</p>
+    <div class="bar" style="margin:0">
+      <button class="btn" type="submit">Enregistrer la configuration e-mail</button>
+      <button class="btn secondary" type="button" id="mailTest">Envoyer un e-mail de test</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Destinataires des PDF</h2>
+  <p class="sub">Chaque adresse ajoutée recevra automatiquement les PDF après validation d'un contrôle.</p>
+  <form id="mailRecipientForm" class="meta">
+    <label>Nouvelle adresse e-mail
+      <input name="email" type="email" required placeholder="destinataire@domaine.fr">
+    </label>
+    <div class="bar" style="margin:0;align-self:end">
+      <button class="btn">Ajouter l'adresse</button>
+    </div>
+  </form>
+  <div id="mailRecipients">
+    <p class="sub">Chargement des destinataires…</p>
+  </div>
+</div>
+
+${msg?`<p class="msg ${msg[0]}">${h(msg[1])}</p>`:""}
+`}
+
 function initSig(cv){
  const key=cv.dataset.sig,s=st[tab],dpr=window.devicePixelRatio||1;
  cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
@@ -341,10 +425,156 @@ function draw(){
   if($("#clr"))$("#clr").onclick=()=>{if(res.length&&!$("#clr").dataset.ok){$("#clr").dataset.ok=1;$("#clr").textContent="Confirmer la suppression";return}api("/api/results","DELETE").catch(()=>{}).finally(()=>loadData().then(draw))};
   $("#csv").onclick=async()=>{const t=["Site;Repère zone;Famille;Date;Heure;Contrôleur;Note coefficientée;Note de zone;Résultat;Type de contrôle;Agent",...res.map(r=>r.slice(0,9).concat([r[11]||"interne",r[12]||""]).join(";"))].join("\n");
    try{await navigator.clipboard.writeText(t);msg=["ok","CSV copié dans le presse-papiers."]}catch(e){msg=["ko","Copie impossible dans ce navigateur."]}draw()};
- }else if(id==="acces"){
-  m.querySelectorAll("[data-du]").forEach(b=>b.onclick=async()=>{try{await delUser(b.dataset.du)}catch(e){msg=["ko","Suppression impossible."]}draw()});
-  $("#au").onsubmit=async e=>{e.preventDefault();const f=e.target,n=f.n.value.trim(),c=f.c.value;
-   try{await putUser(n,c,f.r.value);if(!lists.ctl.includes(n)){lists.ctl.push(n);sv("l_ctl",lists.ctl)}msg=["ok","Accès enregistré pour "+n+"."]}catch(x){msg=["ko","Enregistrement impossible."]}draw()};
+
+}else if(id==="acces"){
+
+  // SUPPRESSION DES UTILISATEURS
+  m.querySelectorAll("[data-du]").forEach(b=>b.onclick=async()=>{
+    try{
+      await delUser(b.dataset.du);
+    }catch(e){
+      msg=["ko","Suppression impossible."];
+    }
+    draw();
+  });
+
+  // AJOUT OU MODIFICATION D'UN UTILISATEUR
+  $("#au").onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.target,n=f.n.value.trim(),c=f.c.value;
+
+    try{
+      await putUser(n,c,f.r.value);
+      if(!lists.ctl.includes(n)){
+        lists.ctl.push(n);
+        sv("l_ctl",lists.ctl);
+      }
+      msg=["ok","Accès enregistré pour "+n+"."];
+    }catch(x){
+      msg=["ko","Enregistrement impossible."];
+    }
+    draw();
+  };
+
+  // CHARGEMENT DE LA CONFIGURATION EMAIL
+  (async()=>{
+    try{
+      const [settingsData,recipientsData]=await Promise.all([
+        api("/api/mail/settings"),
+        api("/api/mail/recipients")
+      ]);
+
+      const s=settingsData.settings;
+      const f=$("#mailSettings");
+
+      f.sender_email.value=s.sender_email||"";
+      f.smtp_host.value=s.smtp_host||"";
+      f.smtp_port.value=s.smtp_port||587;
+      f.smtp_user.value=s.smtp_user||"";
+      f.smtp_secure.checked=!!s.smtp_secure;
+
+      $("#mailPasswordStatus").textContent=
+        s.passwordConfigured
+        ? "Mot de passe SMTP enregistré. Laissez le champ vide pour le conserver."
+        : "Aucun mot de passe SMTP enregistré.";
+
+      const container=$("#mailRecipients");
+
+      if(!recipientsData.recipients.length){
+        container.innerHTML='<p class="sub">Aucun destinataire enregistré.</p>';
+      }else{
+        container.innerHTML=`
+          <div class="tw">
+            <table>
+              <thead><tr><th>Adresse e-mail</th><th></th></tr></thead>
+              <tbody>
+                ${recipientsData.recipients.map(x=>`
+                  <tr>
+                    <td>${h(x.email)}</td>
+                    <td><button class="x" data-mail-du="${h(x.id)}" title="Supprimer">×</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      }
+
+      // SUPPRESSION D'UN DESTINATAIRE
+      container.querySelectorAll("[data-mail-du]").forEach(b=>{
+        b.onclick=async()=>{
+          if(!confirm("Supprimer cette adresse e-mail ?"))return;
+          try{
+            await api("/api/mail/recipients/"+b.dataset.mailDu,"DELETE");
+            msg=["ok","Destinataire supprimé."];
+          }catch(e){
+            msg=["ko","Impossible de supprimer ce destinataire."];
+          }
+          draw();
+        };
+      });
+
+    }catch(e){
+      $("#mailRecipients").innerHTML=
+        '<p class="msg ko">Impossible de charger la configuration e-mail.</p>';
+    }
+  })();
+
+  // ENREGISTREMENT DES PARAMETRES SMTP
+  $("#mailSettings").onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.target;
+
+    try{
+      await api("/api/mail/settings","PUT",{
+        sender_email:f.sender_email.value.trim(),
+        smtp_host:f.smtp_host.value.trim(),
+        smtp_port:Number(f.smtp_port.value),
+        smtp_user:f.smtp_user.value.trim(),
+        smtp_password:f.smtp_password.value,
+        smtp_secure:f.smtp_secure.checked
+      });
+
+      msg=["ok","Configuration SMTP enregistrée."];
+    }catch(e){
+      msg=["ko","Échec de l'enregistrement de la configuration SMTP."];
+    }
+    draw();
+  };
+
+  // ENVOI D'UN EMAIL DE TEST
+  $("#mailTest").onclick=async()=>{
+    const b=$("#mailTest");
+    b.disabled=true;
+    b.textContent="Envoi en cours…";
+
+    try{
+      await api("/api/mail/test","POST",{});
+      msg=["ok","E-mail de test envoyé aux destinataires."];
+    }catch(e){
+      msg=["ko","Échec du test. Vérifiez la configuration SMTP et les destinataires."];
+    }
+
+    draw();
+  };
+
+  // AJOUT D'UN DESTINATAIRE
+  $("#mailRecipientForm").onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.target;
+    const email=f.email.value.trim();
+
+    try{
+      await api("/api/mail/recipients","POST",{email});
+      msg=["ok","Adresse e-mail ajoutée."];
+    }catch(e){
+      msg=["ko","Impossible d'ajouter cette adresse. Vérifiez qu'elle n'existe pas déjà."];
+    }
+
+    draw();
+  };
+
+}else if(id==="liste"){
+
  }else if(id==="liste"){
   m.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lists[b.dataset.l].splice(+b.dataset.i,1);sv("l_"+b.dataset.l,lists[b.dataset.l]);draw()});
   m.querySelectorAll("[data-add]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=f.querySelector("input").value.trim(),k=f.dataset.add;if(v&&!lists[k].includes(v)){lists[k].push(v);sv("l_"+k,lists[k])}draw()});
