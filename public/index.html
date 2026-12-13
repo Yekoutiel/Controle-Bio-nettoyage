@@ -651,24 +651,23 @@ addEventListener("hashchange",route);route();
 
   // Style du lecteur PDF
   const style = document.createElement("style");
-
-  style.textContent = `
-    .info-pdf-z1 {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      margin-left: 8px;
-      border: 1px solid #0E5A61;
-      border-radius: 50%;
-      background: white;
-      color: #0E5A61;
-      font-weight: bold;
-      font-size: 17px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
+  
+style.textContent = `
+.info-pdf-z1 {
+  display: inline;
+  vertical-align: middle;
+  margin-left: 5px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #0E5A61;
+  font-size: 20px;
+  font-weight: normal;
+  line-height: 1;
+  cursor: pointer;
+}
+`;
 
     #pdfAscenseursZ1 {
       display: none;
@@ -713,7 +712,7 @@ addEventListener("hashchange",route);route();
   border: 0;
 }
 
-/* CODE DE L'ICÔNE ICI */
+// CODE DE L'ICÔNE ICI
 
 .info-pdf-z1 {
   display: inline-flex;
@@ -738,7 +737,8 @@ addEventListener("hashchange",route);route();
 
   document.head.appendChild(style);
 
-  // Création de la fenêtre PDF
+
+  // Création de la fenêtre PDF intégrée
   const lecteur = document.createElement("div");
   lecteur.id = "pdfAscenseursZ1";
 
@@ -749,14 +749,73 @@ addEventListener("hashchange",route);route();
         ← Retour au contrôle
       </button>
     </div>
-
-    <iframe
-      src="/Criteres_Ascenseurs_Z1.pdf"
-      title="Critères Ascenseurs Z1">
-    </iframe>
+    <div id="pdfZ1Contenu" style="
+      flex:1;
+      overflow:auto;
+      background:#eeeeee;
+      padding:10px;
+      text-align:center;
+    ">
+      Chargement du PDF...
+    </div>
   `;
 
   document.body.appendChild(lecteur);
+
+  async function chargerPdfZ1() {
+    const zone = document.getElementById("pdfZ1Contenu");
+
+    try {
+      if (!window.pdfjsLib) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      const pdf = await pdfjsLib.getDocument(
+        "/Criteres_Ascenseurs_Z1.pdf"
+      ).promise;
+
+      zone.innerHTML = "";
+
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale: 1.3 });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.width = "100%";
+        canvas.style.height = "auto";
+        canvas.style.marginBottom = "12px";
+
+        zone.appendChild(canvas);
+
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+      }
+    } catch (error) {
+      zone.textContent =
+        "Impossible d'afficher le PDF. " + error.message;
+    }
+  }
+
+  lecteur.querySelector(".pdf-z1-retour")
+    .addEventListener("click", function() {
+      lecteur.classList.remove("active");
+    });
+
 
   // Ouverture et fermeture
   function fermerPDF() {
@@ -774,6 +833,7 @@ window.ouvrirPdfAscenseursZ1 = function(e) {
   e.preventDefault();
   e.stopPropagation();
   lecteur.classList.add("active");
+  chargerPdfZ1();
 };
 
 })();
