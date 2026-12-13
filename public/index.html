@@ -642,6 +642,154 @@ $("#mailSettings").onsubmit=async e=>{
 }
 startSession();
 addEventListener("hashchange",route);route();
+
+
+/* ===== AIDE PDF ASCENSEURS Z1 ===== */
+
+(function () {
+  if (document.getElementById("pdfAscenseursZ1")) return;
+
+  // Style du lecteur PDF
+  const style = document.createElement("style");
+
+  style.textContent = `
+    .info-pdf-z1 {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      margin-left: 8px;
+      border: 1px solid #0E5A61;
+      border-radius: 50%;
+      background: white;
+      color: #0E5A61;
+      font-weight: bold;
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    #pdfAscenseursZ1 {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: white;
+      flex-direction: column;
+    }
+
+    #pdfAscenseursZ1.active {
+      display: flex;
+    }
+
+    #pdfAscenseursZ1 .pdf-z1-barre {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      background: #0E5A61;
+      color: white;
+    }
+
+    #pdfAscenseursZ1 .pdf-z1-retour {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 12px;
+      background: white;
+      color: #0E5A61;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #pdfAscenseursZ1 iframe {
+      width: 100%;
+      flex: 1;
+      border: 0;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  // Création de la fenêtre PDF
+  const lecteur = document.createElement("div");
+  lecteur.id = "pdfAscenseursZ1";
+
+  lecteur.innerHTML = `
+    <div class="pdf-z1-barre">
+      <strong>Critères Ascenseurs Z1</strong>
+      <button class="pdf-z1-retour" type="button">
+        ← Retour au contrôle
+      </button>
+    </div>
+
+    <iframe
+      src="./Criteres_Ascenseurs_Z1.pdf"
+      title="Critères Ascenseurs Z1">
+    </iframe>
+  `;
+
+  document.body.appendChild(lecteur);
+
+  // Ouverture et fermeture
+  function fermerPDF() {
+    lecteur.classList.remove("active");
+  }
+
+  lecteur.querySelector(".pdf-z1-retour")
+    .addEventListener("click", fermerPDF);
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") fermerPDF();
+  });
+
+  // Ajout du bouton à côté de l'onglet
+  function ajouterBouton() {
+    const elements = document.querySelectorAll(
+      'button, a, [role="tab"], [onclick]'
+    );
+
+    elements.forEach(function(element) {
+      const texte = (element.innerText || element.textContent || "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (
+        texte.toLowerCase().includes("ascenseurs z1") &&
+        !element.classList.contains("info-pdf-z1") &&
+        !element.parentElement?.querySelector(".info-pdf-z1")
+      ) {
+        const bouton = document.createElement("button");
+
+        bouton.type = "button";
+        bouton.className = "info-pdf-z1";
+        bouton.textContent = "ⓘ";
+        bouton.title = "Consulter les critères Ascenseurs Z1";
+
+        bouton.addEventListener("click", function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          lecteur.classList.add("active");
+        });
+
+        element.insertAdjacentElement("afterend", bouton);
+      }
+    });
+  }
+
+  ajouterBouton();
+
+  // Permet de retrouver le bouton si les onglets sont reconstruits
+  const observateur = new MutationObserver(ajouterBouton);
+
+  observateur.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+
+})();
+
 </script>
 </body>
 </html>
