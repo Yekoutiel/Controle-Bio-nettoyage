@@ -62,7 +62,9 @@ tr.st td{background:var(--soft);font-weight:700}
 <main id="main"></main>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script>
+<script>
+console.log("TEST JSPDF :", typeof window.jspdf);
+</script>
 window.addEventListener("error", function(e) {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;z-index:999999;top:10px;left:10px;right:10px;padding:14px;background:#ffe5e5;color:#900;border:2px solid #c00;font:14px Arial;white-space:pre-wrap;";
