@@ -725,7 +725,7 @@ addEventListener("hashchange",route);route();
     </div>
 
     <iframe
-      src="./Criteres_Ascenseurs_Z1.pdf"
+      src="/Criteres_Ascenseurs_Z1.pdf"
       title="Critères Ascenseurs Z1">
     </iframe>
   `;
@@ -744,49 +744,53 @@ addEventListener("hashchange",route);route();
     if (e.key === "Escape") fermerPDF();
   });
 
-  // Ajout du bouton à côté de l'onglet
+
+  // Ajout du bouton après la phrase des critères
   function ajouterBouton() {
-    const elements = document.querySelectorAll(
-      'button, a, [role="tab"], [onclick]'
+    const phrase =
+      "Toutes conditions respectées : note 1 · une condition non respectée : note 0";
+
+    if (document.querySelector(".info-pdf-z1")) return;
+
+    const elements = Array.from(
+      document.querySelectorAll("body *")
     );
 
-    elements.forEach(function(element) {
-      const texte = (element.innerText || element.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      if (
-        texte.toLowerCase().includes("ascenseurs z1") &&
-        !element.classList.contains("info-pdf-z1") &&
-        !element.parentElement?.querySelector(".info-pdf-z1")
-      ) {
-        const bouton = document.createElement("button");
-
-        bouton.type = "button";
-        bouton.className = "info-pdf-z1";
-        bouton.textContent = "ⓘ";
-        bouton.title = "Consulter les critères Ascenseurs Z1";
-
-        bouton.addEventListener("click", function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          lecteur.classList.add("active");
-        });
-
-        element.insertAdjacentElement("afterend", bouton);
-      }
+    const cible = elements.find(function(element) {
+      return (
+        element.children.length === 0 &&
+        element.textContent.trim().includes(phrase)
+      );
     });
+
+    if (!cible) return;
+
+    const bouton = document.createElement("button");
+
+    bouton.type = "button";
+    bouton.className = "info-pdf-z1";
+    bouton.textContent = "ⓘ";
+    bouton.title = "Consulter les critères Ascenseurs Z1";
+
+    bouton.addEventListener("click", function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      lecteur.classList.add("active");
+    });
+
+    cible.insertAdjacentElement("afterend", bouton);
   }
 
   ajouterBouton();
 
-  // Permet de retrouver le bouton si les onglets sont reconstruits
+  // Surveille les modifications de l'affichage
   const observateur = new MutationObserver(ajouterBouton);
 
   observateur.observe(document.body, {
     childList: true,
     subtree: true
   });
+
 
 })();
 
