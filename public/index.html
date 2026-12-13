@@ -278,8 +278,6 @@ function dl(row) {
     return Promise.reject(e);
   }
 }
- const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
- const a=document.createElement("a");a.href=URL.createObjectURL(pdf(row));a.download=nm;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}catch(e){return Promise.reject(e)}}
   
 // CONVERSION DU PDF EN BASE64
 function blobToBase64(blob){
