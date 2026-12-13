@@ -178,7 +178,14 @@ let DL=null;
 const GR=[225,232,233],OKC=[221,241,229],KOC=[249,225,219];
 function pdf(row){
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
- const g=G.find(x=>x.name===row[2]),n=row[9]||[],T=s=>String(s??"").replace(/œ/g,"oe").replace(/[’‘]/g,"'");
+ const g = G.find(x => x.name === row[2]);
+
+if (!g) {
+  throw new Error("Grille introuvable : " + row[2]);
+}
+
+const n = row[9] || [];
+const T = s => String(s ?? "").replace(/œ/g, "oe").replace(/[’‘]/g, "'");
  const X=15,W=180,RH=6;let y=12;
  doc.setDrawColor(90);doc.setLineWidth(.2);
  const cell=(x,y,w,h,txt,o={})=>{
@@ -239,7 +246,38 @@ function pdf(row){
  }
  return doc.output("blob")}
 
-function dl(row){try{if(!window.jspdf)return Promise.reject();
+function dl(row) {
+  try {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      throw new Error("Bibliothèque jsPDF introuvable");
+    }
+
+    const blob = pdf(row);
+
+    const nm = "Controle_" +
+      row[2].replace(/[^A-Za-z0-9]+/g, "-") +
+      "_" + row[3].replace(/-/g, "") +
+      "_" + row[4].replace(":", "") + ".pdf";
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nm;
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+    return Promise.resolve();
+
+  } catch (e) {
+    console.error("ERREUR GENERATION PDF :", e);
+    return Promise.reject(e);
+  }
+}
  const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
  const a=document.createElement("a");a.href=URL.createObjectURL(pdf(row));a.download=nm;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}catch(e){return Promise.reject(e)}}
   
