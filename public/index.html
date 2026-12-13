@@ -904,7 +904,7 @@ document.body.appendChild(lecteur);
 const zone=lecteur.lastElementChild;
 let demande=0;
 lecteur.querySelector("button").onclick=()=>{demande++;lecteur.style.display="none"};
-
+  
 window.ouvrirPdfZone=async function(nom){
   const moi=++demande;
   lecteur.querySelector("strong").textContent="Critères "+nom;
