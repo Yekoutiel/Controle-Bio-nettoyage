@@ -148,7 +148,7 @@ function grille(i){
   <label class="${contrad?"":"hidden"}" id="agentWrap">Agent<select data-f="agent" ${contrad?"required":""}>${opts(lists.ctl,s.agent)}</select></label>
   <label>Date<input type="date" data-f="date" value="${s.date}"></label>
   <label>Heure<input type="time" data-f="time" value="${s.time}"></label></div></div>
- <div class="card"><p class="sub" style="margin:0 0 10px">Toutes conditions respectées : note 1 · une condition non respectée : note 0</p>
+ <div class="card"><p class="sub" style="margin:0 0 10px">Toutes conditions respectées : note 1 · une condition non respectée : note 0 <button type="button" class="info-pdf-z1" onclick="ouvrirPdfAscenseursZ1(event)">ⓘ</button></p> 
  <div class="tw"><table><thead><tr><th></th><th>Critère</th><th class="n">Coef.</th><th>Note contrôlée</th><th class="n">Note coefficientée</th></tr></thead><tbody>${rows}</tbody></table></div>
  <div class="tot"><div><span>Seuil d’acceptabilité (A)</span><b>${t.A}</b></div><div><span>Points obtenus (B)</span><b>${t.B}</b></div>
  <div><span>Note de zone = B/A</span><b>${f2(t.r)}</b></div>
@@ -744,65 +744,11 @@ addEventListener("hashchange",route);route();
     if (e.key === "Escape") fermerPDF();
   });
 
-
-
-  // Bouton PDF après la phrase des critères
-  function ajouterBouton() {
-    const elements = Array.from(document.querySelectorAll("body *"));
-
-    const candidats = elements.filter(function(el) {
-      if (el.children.length > 3) return false;
-
-      const t = (el.textContent || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/\s+/g, " ");
-
-      return t.includes("toutes conditions respectees") &&
-             t.includes("une condition non respectee") &&
-             t.includes("note 0");
-    });
-
-    if (!candidats.length) return;
-
-    candidats.sort(function(a, b) {
-      return a.textContent.length - b.textContent.length;
-    });
-
-    const cible = candidats[0];
-
-    let bouton = document.querySelector(".info-pdf-z1");
-
-    if (!bouton) {
-      bouton = document.createElement("button");
-      bouton.type = "button";
-      bouton.className = "info-pdf-z1";
-      bouton.textContent = "ⓘ";
-      bouton.title = "Voir les critères Ascenseurs Z1";
-
-      bouton.addEventListener("click", function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        lecteur.classList.add("active");
-      });
-    }
-
-    // Placer le bouton juste après le texte
-    if (cible.nextElementSibling !== bouton) {
-      cible.insertAdjacentElement("afterend", bouton);
-    }
-  }
-
-  ajouterBouton();
-
-  const observateur = new MutationObserver(ajouterBouton);
-
-  observateur.observe(document.body, {
-    childList: true,
-    subtree: true,
-    characterData: true
-  });
+window.ouvrirPdfAscenseursZ1 = function(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  lecteur.classList.add("active");
+};
 
 })();
 
