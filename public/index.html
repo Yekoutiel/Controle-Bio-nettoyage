@@ -769,19 +769,19 @@ style.textContent = `
       if (!window.pdfjsLib) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+          script.src = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
           script.onload = resolve;
           script.onerror = reject;
           document.head.appendChild(script);
         });
       }
 
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-      const pdf = await pdfjsLib.getDocument(
-        "/Criteres_Ascenseurs_Z1.pdf"
-      ).promise;
+const pdf = await window.pdfjsLib.getDocument(
+  "/Criteres_Ascenseurs_Z1.pdf"
+).promise;
 
       zone.innerHTML = "";
 
