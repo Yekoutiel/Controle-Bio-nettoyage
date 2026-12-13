@@ -502,8 +502,16 @@ Promise.allSettled([q,p,m]).then(([a,b,c])=>{
       msg=["ko","Contrôle enregistré et PDF téléchargé, mais échec de l'envoi par e-mail."];
     }else if(b.status==="rejected"&&c.status==="fulfilled"){
       msg=["ko","Contrôle enregistré et e-mail envoyé, mais PDF non téléchargé."];
-    }else{
-      msg=["ko","Contrôle enregistré, mais échec du téléchargement et de l'envoi du PDF."];
+}else{
+  console.error("ERREUR TELECHARGEMENT PDF :", b.reason);
+  console.error("ERREUR ENVOI EMAIL :", c.reason);
+
+  msg=["ko",
+    "Erreur PDF : " +
+    (b.reason?.message || "inconnue") +
+    " | Erreur email : " +
+    (c.reason?.message || "inconnue")
+  ];
     }
   }
 
