@@ -840,5 +840,70 @@ window.ouvrirPdfAscenseursZ1 = function(e) {
 })();
 
 </script>
+<script>
+(function(){
+const LISTE={
+"ASCENSEURS Z1":"/Criteres_Ascenseurs_Z1.pdf",
+"BUREAUX Z1":"/Criteres_Bureaux_Z1.pdf",
+"CIRCULATION Z1":"/Criteres_Circulation_Z1.pdf",
+"ESCALIER Z1":"/Criteres_Escalier_Z1.pdf",
+"LOCAUX DECHETS Z2":"/Criteres_Locaux_Dechets_Z2.pdf",
+"RESERVE Z2":"/Criteres_Reserve_Z2.pdf",
+"DETENTE Z2":"/Criteres_Detente_Z2.pdf",
+"LOCAUX DE SOINS":"/Criteres_Locaux_de_Soins.pdf",
+"LABORATOIRE":"/Criteres_Laboratoire.pdf",
+"VESTIAIRES":"/Criteres_Vestiaires.pdf",
+"OFFICE ALIMENTAIRE Z2":"/Criteres_Office_Alimentaire_Z2.pdf",
+"SANITAIRES":"/Criteres_Sanitaires.pdf",
+"BLOC":"/Criteres_Bloc.pdf",
+"BOX":"/Criteres_Box.pdf",
+"CHAMBRES":"/Criteres_Chambres.pdf"
+};
+const OK={};
+const lecteur=document.createElement("div");
+lecteur.style.cssText="display:none;position:fixed;inset:0;z-index:999999;background:#eee;flex-direction:column";
+lecteur.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#0E5A61;color:#fff"><strong></strong><button type="button">← Retour au contrôle</button></div><div style="flex:1;overflow:auto;padding:10px;color:#12272B"></div>';
+document.body.appendChild(lecteur);
+const zone=lecteur.lastElementChild;
+let demande=0;
+lecteur.querySelector("button").onclick=()=>{demande++;lecteur.style.display="none"};
+
+window.ouvrirPdfZone=async function(nom){
+  const moi=++demande;
+  lecteur.querySelector("strong").textContent="Critères "+nom;
+  zone.textContent="Chargement du PDF...";
+  lecteur.style.display="flex";
+  try{
+    if(!window.pdfjsLib){
+      await new Promise((oui,non)=>{const s=document.createElement("script");s.src="/vendor/pdf.min.js";s.onload=oui;s.onerror=()=>non(new Error("lecteur PDF introuvable"));document.head.appendChild(s)});
+    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc="/vendor/pdf.worker.min.js";
+    const doc=await pdfjsLib.getDocument(LISTE[nom]).promise;
+    if(moi!==demande)return;
+    zone.textContent="";
+    for(let n=1;n<=doc.numPages;n++){
+      const page=await doc.getPage(n);
+      if(moi!==demande)return;
+      const vue=page.getViewport({scale:1.5});
+      const c=document.createElement("canvas");
+      c.width=vue.width;c.height=vue.height;
+      c.style.cssText="display:block;width:100%;margin-bottom:12px";
+      zone.appendChild(c);
+      await page.render({canvasContext:c.getContext("2d"),viewport:vue}).promise;
+    }
+  }catch(e){zone.textContent="Impossible d'afficher le PDF. "+e.message}
+};
+
+const ancienne=grille;
+grille=function(i){
+  const nom=G[i].name;
+  let html=ancienne(i).replace(/<button type="button" class="info-pdf-z1"[^>]*>i<\/button>/,"");
+  if(OK[nom])html=html.replace("non respectée : note 0",`non respectée : note 0 <button type="button" class="info-pdf-z1" onclick="ouvrirPdfZone('${nom}')">i</button>`);
+  return html;
+};
+
+Object.keys(LISTE).forEach(nom=>fetch(LISTE[nom],{method:"HEAD"}).then(r=>{if(r.ok){OK[nom]=true;if(me&&G[tab]&&G[tab].name===nom)draw()}}).catch(()=>{}));
+})();
+  </script>
 </body>
 </html>
