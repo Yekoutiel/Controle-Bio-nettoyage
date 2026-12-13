@@ -148,7 +148,7 @@ function grille(i){
   <label class="${contrad?"":"hidden"}" id="agentWrap">Agent<select data-f="agent" ${contrad?"required":""}>${opts(lists.ctl,s.agent)}</select></label>
   <label>Date<input type="date" data-f="date" value="${s.date}"></label>
   <label>Heure<input type="time" data-f="time" value="${s.time}"></label></div></div>
- <div class="card"><p class="sub" style="margin:0 0 10px">Toutes conditions respectées : note 1 · une condition non respectée : note 0 <button type="button" class="info-pdf-z1" onclick="ouvrirPdfAscenseursZ1(event)">ⓘ</button></p> 
+ <div class="card"><p class="sub" style="margin:0 0 10px">Toutes conditions respectées : note 1 · une condition non respectée : note 0 ${g.name==="ASCENSEURS Z1"?`<button type="button" class="info-pdf-z1" onclick="ouvrirPdfAscenseursZ1(event)">i</button>`:""}</p> 
  <div class="tw"><table><thead><tr><th></th><th>Critère</th><th class="n">Coef.</th><th>Note contrôlée</th><th class="n">Note coefficientée</th></tr></thead><tbody>${rows}</tbody></table></div>
  <div class="tot"><div><span>Seuil d’acceptabilité (A)</span><b>${t.A}</b></div><div><span>Points obtenus (B)</span><b>${t.B}</b></div>
  <div><span>Note de zone = B/A</span><b>${f2(t.r)}</b></div>
