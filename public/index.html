@@ -745,32 +745,40 @@ addEventListener("hashchange",route);route();
   });
 
 
-  // Ajout du bouton après la phrase des critères
+  // Bouton PDF après la phrase des critères
   function ajouterBouton() {
-    const phrase =
-      "Toutes conditions respectées : note 1 · une condition non respectée : note 0";
-
     if (document.querySelector(".info-pdf-z1")) return;
 
-    const elements = Array.from(
-      document.querySelectorAll("body *")
-    );
+    const elements = Array.from(document.querySelectorAll("body *"));
 
-    const cible = elements.find(function(element) {
+    const candidats = elements.filter(function(el) {
+      const t = (el.textContent || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+
       return (
-        element.children.length === 0 &&
-        element.textContent.trim().includes(phrase)
+        t.includes("toutes conditions respectees") &&
+        t.includes("une condition non respectee") &&
+        t.includes("note 0")
       );
     });
 
-    if (!cible) return;
+    if (!candidats.length) return;
+
+    // Choisir le plus petit élément contenant toute la phrase
+    candidats.sort(function(a, b) {
+      return a.textContent.length - b.textContent.length;
+    });
+
+    const cible = candidats[0];
 
     const bouton = document.createElement("button");
-
     bouton.type = "button";
     bouton.className = "info-pdf-z1";
     bouton.textContent = "ⓘ";
-    bouton.title = "Consulter les critères Ascenseurs Z1";
+    bouton.title = "Voir les critères Ascenseurs Z1";
 
     bouton.addEventListener("click", function(e) {
       e.preventDefault();
@@ -778,20 +786,18 @@ addEventListener("hashchange",route);route();
       lecteur.classList.add("active");
     });
 
-    cible.insertAdjacentElement("afterend", bouton);
+    cible.appendChild(bouton);
   }
 
   ajouterBouton();
 
-  // Surveille les modifications de l'affichage
   const observateur = new MutationObserver(ajouterBouton);
 
   observateur.observe(document.body, {
     childList: true,
     subtree: true
   });
-
-
+ 
 })();
 
 </script>
