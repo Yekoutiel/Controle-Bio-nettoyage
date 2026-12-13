@@ -158,7 +158,8 @@ function grille(i){
  <div class="photo-preview">${(s.photos||[]).map((p,j)=>`<div><img src="${p}" alt="Photo ${j+1}"><button type="button" class="x" data-photo-del="${j}">×</button></div>`).join("")}</div>
  <div class="sigs"><div class="sigbox"><label>Signature du contrôleur${contrad?' <span class="req">*</span>':''}</label><canvas data-sig="sigCtl"></canvas><button type="button" class="btn alt" data-sigclr="sigCtl" style="margin-top:6px">Effacer</button></div>${contrad?`<div class="sigbox"><label>Signature de l’agent <span class="req">*</span></label><canvas data-sig="sigAgent"></canvas><button type="button" class="btn alt" data-sigclr="sigAgent" style="margin-top:6px">Effacer</button></div>`:""}</div>
  <div class="bar"><button class="btn" id="save">Enregistrer le contrôle</button><button class="btn alt" id="reset">Réinitialiser la grille</button>${msg?`<span class="msg ${msg[0]}">${h(msg[1])}</span>`:""}</div></div>`}
-function resultats(){
+window.grille = grille;
+  function resultats(){
  const n=res.length,o=res.filter(r=>r[8]==1).length;
  return `<div class="card"><h2>Résultats des contrôles</h2><p class="sub">Moyenne des notes : <b>${n?f2(o/n):"–"}</b> (${o} conformes sur ${n} contrôles)</p>
  <div class="tw"><table><thead><tr><th>Site</th><th>Repère zone</th><th>Famille</th><th>Date</th><th>Heure</th><th>Contrôleur</th><th class="n">Note coef.</th><th class="n">B/A</th><th>Résultat</th><th></th></tr></thead><tbody>
@@ -936,8 +937,8 @@ window.ouvrirPdfZone=async function(nom){
     }catch(e){zone.textContent=e.name==="MissingPDFException"?"Le PDF de cet onglet n'est pas encore disponible.":"Impossible d'afficher le PDF. "+e.message}
 };
 
-const ancienne=grille;
-grille=function(i){
+const ancienne = window.grille;
+window.grille = function(i){
   const nom=G[i].name;
   let html=ancienne(i).replace(/<button type="button" class="info-pdf-z1"[^>]*>i<\/button>/,"");
   html=html.replace("non respectée : note 0",`non respectée : note 0 <button type="button" class="info-pdf-z1" onclick="ouvrirPdfZone('${nom}')">i</button>`);
