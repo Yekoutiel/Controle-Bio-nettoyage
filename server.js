@@ -858,8 +858,11 @@ app.post("/api/mail/send-pdf", auth, asyncHandler(async (q, r) => {
 
 
 // FICHIER jsPDF
-app.get("/vendor/jspdf.umd.min.js", (q, r) => {
-  r.sendFile(require.resolve("jspdf/dist/jspdf.umd.min.js"));
+app.get("/vendor/pdf.min.js", (q, r) => {
+  r.sendFile(require.resolve("pdfjs-dist/build/pdf.min.js"));
+});
+app.get("/vendor/pdf.worker.min.js", (q, r) => {
+  r.sendFile(require.resolve("pdfjs-dist/build/pdf.worker.min.js"));
 });
 
 // FICHIERS DU SITE
