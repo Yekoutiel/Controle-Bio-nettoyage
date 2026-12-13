@@ -806,8 +806,9 @@ style.textContent = `
         }).promise;
       }
     } catch (error) {
-      zone.textContent =
-        "Impossible d'afficher le PDF. " + error.message;
+zone.textContent =
+  "Impossible d'afficher le PDF. " +
+  (error?.message || String(error));
     }
   }
 
