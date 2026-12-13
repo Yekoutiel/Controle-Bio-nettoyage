@@ -806,9 +806,7 @@ const pdf = await window.pdfjsLib.getDocument(
         }).promise;
       }
     } catch (error) {
-zone.textContent =
-  "Impossible d'afficher le PDF. " +
-  (error?.message || String(error));
+      zone.textContent = "Impossible d'afficher le PDF. " + (error?.message || String(error));
     }
   }
 
@@ -891,14 +889,14 @@ window.ouvrirPdfZone=async function(nom){
       zone.appendChild(c);
       await page.render({canvasContext:c.getContext("2d"),viewport:vue}).promise;
     }
-  }catch(e){zone.textContent="Impossible d'afficher le PDF. "+e.message}
+    }catch(e){zone.textContent=e.name==="MissingPDFException"?"Le PDF de cet onglet n'est pas encore disponible.":"Impossible d'afficher le PDF. "+e.message}
 };
 
 const ancienne=grille;
 grille=function(i){
   const nom=G[i].name;
   let html=ancienne(i).replace(/<button type="button" class="info-pdf-z1"[^>]*>i<\/button>/,"");
-  if(OK[nom])html=html.replace("non respectée : note 0",`non respectée : note 0 <button type="button" class="info-pdf-z1" onclick="ouvrirPdfZone('${nom}')">i</button>`);
+  html=html.replace("non respectée : note 0",`non respectée : note 0 <button type="button" class="info-pdf-z1" onclick="ouvrirPdfZone('${nom}')">i</button>`);
   return html;
 };
 
