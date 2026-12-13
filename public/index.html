@@ -745,48 +745,53 @@ addEventListener("hashchange",route);route();
   });
 
 
+
   // Bouton PDF après la phrase des critères
   function ajouterBouton() {
-    if (document.querySelector(".info-pdf-z1")) return;
-
     const elements = Array.from(document.querySelectorAll("body *"));
 
     const candidats = elements.filter(function(el) {
+      if (el.children.length > 3) return false;
+
       const t = (el.textContent || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/\s+/g, " ");
 
-      return (
-        t.includes("toutes conditions respectees") &&
-        t.includes("une condition non respectee") &&
-        t.includes("note 0")
-      );
+      return t.includes("toutes conditions respectees") &&
+             t.includes("une condition non respectee") &&
+             t.includes("note 0");
     });
 
     if (!candidats.length) return;
 
-    // Choisir le plus petit élément contenant toute la phrase
     candidats.sort(function(a, b) {
       return a.textContent.length - b.textContent.length;
     });
 
     const cible = candidats[0];
 
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.className = "info-pdf-z1";
-    bouton.textContent = "ⓘ";
-    bouton.title = "Voir les critères Ascenseurs Z1";
+    let bouton = document.querySelector(".info-pdf-z1");
 
-    bouton.addEventListener("click", function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      lecteur.classList.add("active");
-    });
+    if (!bouton) {
+      bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.className = "info-pdf-z1";
+      bouton.textContent = "ⓘ";
+      bouton.title = "Voir les critères Ascenseurs Z1";
 
-    cible.appendChild(bouton);
+      bouton.addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        lecteur.classList.add("active");
+      });
+    }
+
+    // Placer le bouton juste après le texte
+    if (cible.nextElementSibling !== bouton) {
+      cible.insertAdjacentElement("afterend", bouton);
+    }
   }
 
   ajouterBouton();
@@ -795,9 +800,10 @@ addEventListener("hashchange",route);route();
 
   observateur.observe(document.body, {
     childList: true,
-    subtree: true
+    subtree: true,
+    characterData: true
   });
- 
+
 })();
 
 </script>
