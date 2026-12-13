@@ -899,7 +899,8 @@ const LISTE={
 const OK={};
 const lecteur=document.createElement("div");
 lecteur.style.cssText="display:none;position:fixed;inset:0;z-index:999999;background:#eee;flex-direction:column";
-lecteur.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#0E5A61;color:#fff"><strong></strong><button type="button">← Retour au contrôle</button></div><div style="flex:1;overflow:auto;padding:10px;color:#12272B"></div>';
+lecteur.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#0E5A61;color:#fff;font-family:inherit"><strong></strong><button type="button" style="font-family:inherit">← Retour au contrôle</button></div><div style="flex:1;overflow:auto;padding:10px;color:#12272B;font-family:inherit"></div>';  
+  
 document.body.appendChild(lecteur);
 const zone=lecteur.lastElementChild;
 let demande=0;
