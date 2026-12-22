@@ -75,7 +75,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const now=()=>new Date().toTimeString().slice(0,5);
 const fresh=g=>({n:g.crit.map(()=>null),site:"",rep:"",ctl:(me&&lists.ctl.includes(me.name))?me.name:"",date:today(),time:now(),obs:""});
 const st=G.map(fresh);
-let msg=null,tab=0;
+let msg=null,tab=0,anneeSelectionnee="Toutes";
 const tabs=[...G.map((g,i)=>({id:"g"+(i+1),l:g.name})),{id:"resultats",l:"Résultats",s:1},{id:"presentation",l:"Présentation"},{id:"stat",l:"Stat"},{id:"liste",l:"Liste"},{id:"acces",l:"Accès"}];
 function route(){const k=location.hash.slice(1);const i=tabs.findIndex(t=>t.id===k);tab=i<0||(tabs[i].id==="acces"&&!adm())?0:i;msg=null;draw();if(me&&["resultats","presentation","stat"].includes(tabs[tab].id))loadData().then(draw).catch(()=>{})}
 function kpi(){const n=res.length,o=res.filter(r=>r[8]==1).length;$("#kpi").textContent=n?Math.round(100*o/n)+" %":"–"}
@@ -106,17 +106,19 @@ function grille(i){
  <label style="margin-top:16px">Observation<textarea data-f="obs">${h(s.obs)}</textarea></label>
  <div class="bar"><button class="btn" id="save">Enregistrer le contrôle</button><button class="btn alt" id="reset">Réinitialiser la grille</button>${msg?`<span class="msg ${msg[0]}">${h(msg[1])}</span>`:""}</div></div>`}
 function resultats(){
- const n=res.length,o=res.filter(r=>r[8]==1).length;
+const rows=donneesAnnee();
+const n=rows.length,o=rows.filter(r=>r[8]==1).length;
  return `<div class="card"><h2>Résultats des contrôles</h2><p class="sub">Moyenne des notes : <b>${n?f2(o/n):"–"}</b> (${o} conformes sur ${n} contrôles)</p>
  <div class="tw"><table><thead><tr><th>Site</th><th>Repère zone</th><th>Famille</th><th>Date</th><th>Heure</th><th>Contrôleur</th><th class="n">Note coef.</th><th class="n">B/A</th><th>Résultat</th><th></th></tr></thead><tbody>
- ${res.map((r,i)=>`<tr><td>${h(r[0])}</td><td>${h(r[1])}</td><td>${h(r[2])}</td><td>${fd(r[3])}</td><td>${h(r[4])}</td><td>${h(r[5])}</td><td class="n">${r[6]}</td><td class="n">${f2(r[7])}</td><td><span class="pill ${r[8]==1?"ok":"ko"}">${r[8]==1?"Conforme":"Non conforme"}</span></td><td style="white-space:nowrap">${r[9]?`<button class="x" data-pdf="${i}" title="Télécharger le PDF" style="font-size:13px;font-weight:600">PDF</button> `:""}${adm()?`<button class="x" data-del="${i}" title="Supprimer">×</button>`:""}</td></tr>`).join("")||'<tr><td colspan="10">Aucun contrôle enregistré.</td></tr>'}
+ ${rows.map((r)=>`<tr><td>${h(r[0])}</td><td>${h(r[1])}</td><td>${h(r[2])}</td><td>${fd(r[3])}</td><td>${h(r[4])}</td><td>${h(r[5])}</td><td class="n">${r[6]}</td><td class="n">${f2(r[7])}</td><td><span class="pill ${r[8]==1?"ok":"ko"}">${r[8]==1?"Conforme":"Non conforme"}</span></td><td style="white-space:nowrap">${r[9]?`<button class="x" data-pdf="${res.indexOf(r)}" title="Télécharger le PDF" style="font-size:13px;font-weight:600">PDF</button> `:""}${adm()?`<button class="x" data-del="${i}" title="Supprimer">×</button>`:""}</td></tr>`).join("")||'<tr><td colspan="10">Aucun contrôle enregistré.</td></tr>'}
  </tbody></table></div>
  <div class="bar"><button class="btn alt" id="csv">Copier en CSV</button>${adm()?`<button class="btn alt" id="clr">Vider les résultats</button>`:""}${msg?`<span class="msg ${msg[0]}">${h(msg[1])}</span>`:""}</div></div>`}
 function presentation(){
- const by={};res.forEach(r=>{(by[r[0]]??={})[r[2]]??=[];by[r[0]][r[2]].push(r[7])});
+ const rows=donneesAnnee();
+ const by={};rows.forEach(r=>{(by[r[0]]??={})[r[2]]??=[];by[r[0]][r[2]].push(r[7])});
  let tot=0,body="";
  Object.keys(by).forEach(s=>{let sub=0;let part="";Object.keys(by[s]).forEach(fm=>{const a=by[s][fm],sum=a.reduce((x,y)=>x+y,0);sub+=sum;part+=`<tr><td style="padding-left:28px">${h(fm)}</td><td class="n">${a.length}</td><td class="n">${f2(sum/a.length)}</td><td class="n">${f2(sum)}</td></tr>`});tot+=sub;body+=`<tr class="st"><td>${h(s)}</td><td></td><td></td><td class="n">${f2(sub)}</td></tr>`+part});
- return `<div class="card"><h2>Présentation par site</h2><p class="sub">Somme des notes de zone (B/A) par site et par famille.</p><div class="tw"><table><thead><tr><th>Site / famille</th><th class="n">Contrôles</th><th class="n">Note moyenne</th><th class="n">Somme B/A</th></tr></thead><tbody>${body||'<tr><td colspan="4">Aucune donnée.</td></tr>'}<tr class="st"><td>Total général</td><td class="n">${res.length}</td><td></td><td class="n">${f2(tot)}</td></tr></tbody></table></div></div>`}
+ return `<div class="card"><h2>Présentation par site</h2><p class="sub">Somme des notes de zone (B/A) par site et par famille.</p><div class="tw"><table><thead><tr><th>Site / famille</th><th class="n">Contrôles</th><th class="n">Note moyenne</th><th class="n">Somme B/A</th></tr></thead><tbody>${body||'<tr><td colspan="4">Aucune donnée.</td></tr>'}<tr class="st"><td>Total général</td><td class="n">${rows.length}</td><td></td><td class="n">${f2(tot)}</td></tr></tbody></table></div></div>`}
 function liste(){
  const box=(k,t)=>`<div class="card"><h2>${t}</h2><ul>${lists[k].map((v,i)=>`<li>${h(v)}${adm()?`<button class="x" data-l="${k}" data-i="${i}">×</button>`:""}</li>`).join("")}</ul>${adm()?`<form data-add="${k}"><input placeholder="Ajouter…" required><button class="btn">+</button></form>`:""}</div>`;
  return `<div class="lists"><div class="card"><h2>Familles (onglets)</h2><ul>${G.map(g=>`<li>${h(g.name)}</li>`).join("")}</ul></div>${box("sites","Sites")}${box("reps","Repères zone")}${box("ctl","Contrôleurs")}</div>`}
@@ -161,16 +163,29 @@ function dl(row){try{if(!window.jspdf)return Promise.reject();
 function grp(k,fmt){const m={};res.forEach(r=>(m[r[k]]??=[]).push(r));return Object.entries(m).map(([key,a])=>({key:fmt?fmt(key):key,n:a.length,m:a.reduce((x,r)=>x+r[7],0)/a.length,o:a.filter(r=>r[8]==1).length}))}
 function block(t,rows,note){return `<div class="card"><h2>${t}</h2>${note?`<p class="sub" style="margin:0 0 6px">${note}</p>`:""}${rows.map(x=>`<div class="sr"><span>${h(x.key)}</span><div class="tr"><i style="width:${Math.round(x.m*100)}%;background:var(${x.c||(x.m>=.7?"--ok":"--ko")})"></i>${x.c?"":"<u></u>"}</div><b class="n">${x.txt||f2(x.m)+" · "+x.o+"/"+x.n}</b></div>`).join("")||'<p class="sub">Aucune donnée.</p>'}</div>`}
 function stat(){
- const n=res.length,o=res.filter(r=>r[8]==1).length,avg=n?res.reduce((x,r)=>x+r[7],0)/n:0;
- const fq={};res.forEach(r=>{const g=G.find(x=>x.name===r[2]);if(r[9]&&g)g.crit.forEach((c,j)=>{const k=r[2]+" – "+c[1],e=fq[k]??=[0,0];e[1]++;if(r[9][j]!==1)e[0]++})});
+ const rows=donneesAnnee();
+ const n=rows.length,o=rows.filter(r=>r[8]==1).length,avg=n?rows.reduce((x,r)=>x+r[7],0)/n:0;
+ const fq={};rows.forEach(r=>{const g=G.find(x=>x.name===r[2]);if(r[9]&&g)g.crit.forEach((c,j)=>{const k=r[2]+" – "+c[1],e=fq[k]??=[0,0];e[1]++;if(r[9][j]!==1)e[0]++})});
  const top=Object.entries(fq).filter(e=>e[1][0]).sort((a,b)=>b[1][0]/b[1][1]-a[1][0]/a[1][1]||b[1][0]-a[1][0]).slice(0,8).map(([k,e])=>({key:k,m:e[0]/e[1],c:"--ko",txt:e[0]+"/"+e[1]}));
  const so=a=>a.sort((x,y)=>y.m-x.m);
  return `<div class="card"><h2>Statistiques</h2><div class="tot" style="margin-top:8px"><div><span>Contrôles</span><b>${n}</b></div><div><span>Taux de conformité</span><b>${n?Math.round(100*o/n)+" %":"–"}</b></div><div><span>Note de zone moyenne (B/A)</span><b>${n?f2(avg):"–"}</b></div><div><span>Non conformes</span><b>${n-o}</b></div></div></div>`
- +block("Par famille",so(grp(2)),"Note de zone moyenne ; trait pointillé = seuil 0,70.")+block("Par site",so(grp(0)))+block("Par contrôleur",so(grp(5)))
- +block("Par date",grp(3,fd).sort((a,b)=>a.key.split("/").reverse().join().localeCompare(b.key.split("/").reverse().join())))
+ +block("Par famille",so(grp(2,rows)),"Note de zone moyenne ; trait pointillé = seuil 0,70.")+block("Par site",so(grp(0,rows)))+block("Par contrôleur",so(grp(5,rows)))
+ +block("Par date",grp(3,fd,rows).sort((a,b)=>a.key.split("/").reverse().join().localeCompare(b.key.split("/").reverse().join())))
  +(top.length?block("Critères les plus souvent non conformes",top,"Calculé sur les contrôles enregistrés avec le détail des notes."):"")}
 async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});return j}
 const adm=()=>me&&me.role==="admin";
+ function resultatsAnnee(){
+ const annees=[...new Set(res.map(r=>String(r[3]).slice(0,4)))].sort().reverse();
+ const choix=annees.map(a=>`<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`).join('');
+ return `<label class="f">Année :
+ <select id="filtreAnnee">
+ <option value="Toutes" ${anneeSelectionnee==="Toutes"?'selected':''}>Toutes les années</option>
+ ${choix}
+ </select></label>`;
+}
+function donneesAnnee(){
+ return anneeSelectionnee==="Toutes"?res:res.filter(r=>String(r[3]).slice(0,4)===anneeSelectionnee);
+}
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
 async function putUser(n,c,r){await api("/api/users","POST",{name:n,code:c,role:r});US=(await api("/api/users")).users}
@@ -193,6 +208,15 @@ function draw(){
  if(!me){gate();return}
  nav();kpi();who();const m=$("#main"),id=tabs[tab].id;
  m.innerHTML=id==="acces"?acces():id==="stat"?stat():id==="resultats"?resultats():id==="presentation"?presentation():id==="liste"?liste():grille(tab);
+if(["resultats","presentation","stat"].includes(id)){
+ const titre=m.querySelector("h2");
+ if(titre)titre.insertAdjacentHTML("afterend",resultatsAnnee());
+}
+const filtre=$("#filtreAnnee");
+if(filtre)filtre.onchange=()=>{
+ anneeSelectionnee=filtre.value;
+ draw();
+};
  if(tab<G.length){
   m.querySelectorAll("[data-f]").forEach(el=>el.oninput=()=>{st[tab][el.dataset.f]=el.value});
   m.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st[tab].n[+b.dataset.j]=+b.dataset.v;msg=null;draw()});
@@ -209,7 +233,7 @@ function draw(){
   m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.del];api("/api/results/"+r.id,"DELETE").catch(()=>{}).finally(()=>loadData().then(draw))});
   m.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>{dl(res[+b.dataset.pdf]).then(()=>{msg=["ok","PDF téléchargé."];draw()}).catch(()=>{msg=["ko","PDF non téléchargé."];draw()})});
   if($("#clr"))$("#clr").onclick=()=>{if(res.length&&!$("#clr").dataset.ok){$("#clr").dataset.ok=1;$("#clr").textContent="Confirmer la suppression";return}api("/api/results","DELETE").catch(()=>{}).finally(()=>loadData().then(draw))};
-  $("#csv").onclick=async()=>{const t=["Site;Repère zone;Famille;Date;Heure;Contrôleur;Note coefficientée;Note de zone;Résultat",...res.map(r=>r.slice(0,9).join(";"))].join("\n");
+  $("#csv").onclick=async()=>{const t=["Site;Repère zone;Famille;Date;Heure;Contrôleur;Note coefficientée;Note de zone;Résultat",...donneesAnnee().map(r=>r.slice(0,9).join(";"))].join("\n");
    try{await navigator.clipboard.writeText(t);msg=["ok","CSV copié dans le presse-papiers."]}catch(e){msg=["ko","Copie impossible dans ce navigateur."]}draw()};
  }else if(id==="acces"){
   m.querySelectorAll("[data-du]").forEach(b=>b.onclick=async()=>{try{await delUser(b.dataset.du)}catch(e){msg=["ko","Suppression impossible."]}draw()});
