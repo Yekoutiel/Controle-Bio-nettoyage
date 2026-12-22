@@ -176,7 +176,7 @@ async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.a
 const adm=()=>me&&me.role==="admin";
 function resultatsAnnee(){
  const annees=[...new Set(res.map(r=>{
-  const match=String(r[3]||'').match(/(?:19|20)\\d{2}/);
+  const match=String(r[3]||'').match(/(?:19|20)\d{2}/);
   return match?match[0]:null;
  }).filter(Boolean))].sort().reverse();
 
@@ -196,10 +196,7 @@ function resultatsAnnee(){
 }
 function donneesAnnee(){
  if(anneeSelectionnee==="Toutes")return res;
-
- return res.filter(r=>
-  String(r[3]||'').includes(anneeSelectionnee)
- );
+ return res.filter(r=>String(r[3]||'').slice(0,4)===anneeSelectionnee);
 }
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
