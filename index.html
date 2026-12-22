@@ -160,7 +160,7 @@ function pdf(row){
 function dl(row){try{if(!window.jspdf)return Promise.reject();
  const nm="Controle_"+row[2].replace(/[^A-Za-z0-9]+/g,"-")+"_"+row[3].replace(/-/g,"")+"_"+row[4].replace(":","")+".pdf";
  const a=document.createElement("a");a.href=URL.createObjectURL(pdf(row));a.download=nm;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}catch(e){return Promise.reject(e)}}
-function grp(k,fmt){const m={};res.forEach(r=>(m[r[k]]??=[]).push(r));return Object.entries(m).map(([key,a])=>({key:fmt?fmt(key):key,n:a.length,m:a.reduce((x,r)=>x+r[7],0)/a.length,o:a.filter(r=>r[8]==1).length}))}
+function grp(k,fmt,source=res){if(Array.isArray(fmt)){source=fmt;fmt=null}const m={};source.forEach(r=>(m[r[k]]??=[]).push(r));return Object.entries(m).map(([key,a])=>({key:fmt?fmt(key):key,n:a.length,m:a.reduce((x,r)=>x+r[7],0)/a.length,o:a.filter(r=>r[8]==1).length}))}
 function block(t,rows,note){return `<div class="card"><h2>${t}</h2>${note?`<p class="sub" style="margin:0 0 6px">${note}</p>`:""}${rows.map(x=>`<div class="sr"><span>${h(x.key)}</span><div class="tr"><i style="width:${Math.round(x.m*100)}%;background:var(${x.c||(x.m>=.7?"--ok":"--ko")})"></i>${x.c?"":"<u></u>"}</div><b class="n">${x.txt||f2(x.m)+" · "+x.o+"/"+x.n}</b></div>`).join("")||'<p class="sub">Aucune donnée.</p>'}</div>`}
 function stat(){
  const rows=donneesAnnee();
@@ -176,7 +176,7 @@ async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.a
 const adm=()=>me&&me.role==="admin";
 function resultatsAnnee(){
  const annees=[...new Set(res.map(r=>{
-  const match=String(r[3]||'').match(/(?:19|20)\d{2}/);
+  const match=String(r[3]||'').match(/(?:19|20)\\d{2}/);
   return match?match[0]:null;
  }).filter(Boolean))].sort().reverse();
 
@@ -184,23 +184,22 @@ function resultatsAnnee(){
   `<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`
  ).join('');
 
- return `<div class="card" style="margin-bottom:16px">
-  <label style="display:block;font-size:15px;font-weight:700;color:var(--ink)">
-   Choisir l’année
-   <select id="filtreAnnee" style="max-width:260px;margin-top:8px">
+ return `<div class="card" style="margin:0 0 16px;padding:14px">
+  <label style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-weight:700">
+   Année :
+   <select id="filtreAnnee" style="display:inline-block;min-width:170px;padding:9px 12px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font:inherit">
     <option value="Toutes" ${anneeSelectionnee==="Toutes"?'selected':''}>Toutes les années</option>
     ${choix}
    </select>
   </label>
  </div>`;
 }
-
 function donneesAnnee(){
  if(anneeSelectionnee==="Toutes")return res;
- return res.filter(r=>{
-  const match=String(r[3]||'').match(/(?:19|20)\d{2}/);
-  return match&&match[0]===anneeSelectionnee;
- });
+
+ return res.filter(r=>
+  String(r[3]||'').includes(anneeSelectionnee)
+ );
 }
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
