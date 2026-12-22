@@ -174,17 +174,31 @@ function stat(){
  +(top.length?block("Critères les plus souvent non conformes",top,"Calculé sur les contrôles enregistrés avec le détail des notes."):"")}
 async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});return j}
 const adm=()=>me&&me.role==="admin";
- function resultatsAnnee(){
- const annees=[...new Set(res.map(r=>String(r[3]).slice(0,4)))].sort().reverse();
- const choix=annees.map(a=>`<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`).join('');
- return `<label class="f">Année :
+function resultatsAnnee(){
+ const annees=[...new Set(res.map(r=>{
+  const d=String(r[3]||'');
+  return d.match(/\d{4}/)?.[0];
+ }).filter(Boolean))].sort().reverse();
+
+ const choix=annees.map(a=>
+  `<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`
+ ).join('');
+
+ return `<div style="margin:12px 0">
+ <label class="f">Année des statistiques
  <select id="filtreAnnee">
  <option value="Toutes" ${anneeSelectionnee==="Toutes"?'selected':''}>Toutes les années</option>
  ${choix}
- </select></label>`;
+ </select>
+ </label></div>`;
 }
+
 function donneesAnnee(){
- return anneeSelectionnee==="Toutes"?res:res.filter(r=>String(r[3]).slice(0,4)===anneeSelectionnee);
+ if(anneeSelectionnee==="Toutes")return res;
+
+ return res.filter(r=>
+  String(r[3]||'').includes(anneeSelectionnee)
+ );
 }
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
@@ -209,14 +223,21 @@ function draw(){
  nav();kpi();who();const m=$("#main"),id=tabs[tab].id;
  m.innerHTML=id==="acces"?acces():id==="stat"?stat():id==="resultats"?resultats():id==="presentation"?presentation():id==="liste"?liste():grille(tab);
 if(["resultats","presentation","stat"].includes(id)){
+ const filtreHTML=resultatsAnnee();
  const titre=m.querySelector("h2");
- if(titre)titre.insertAdjacentHTML("afterend",resultatsAnnee());
+ if(titre){
+  titre.insertAdjacentHTML("afterend",filtreHTML);
+ }else{
+  m.insertAdjacentHTML("afterbegin",filtreHTML);
+ }
+ const filtre=$("#filtreAnnee");
+ if(filtre){
+  filtre.onchange=()=>{
+   anneeSelectionnee=filtre.value;
+   draw();
+  };
+ }
 }
-const filtre=$("#filtreAnnee");
-if(filtre)filtre.onchange=()=>{
- anneeSelectionnee=filtre.value;
- draw();
-};
  if(tab<G.length){
   m.querySelectorAll("[data-f]").forEach(el=>el.oninput=()=>{st[tab][el.dataset.f]=el.value});
   m.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st[tab].n[+b.dataset.j]=+b.dataset.v;msg=null;draw()});
