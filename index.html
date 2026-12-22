@@ -175,21 +175,17 @@ function stat(){
 async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.assign({"X-Req":"1"},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,credentials:"same-origin"});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j&&j.error||"Erreur"),{status:r.status});return j}
 const adm=()=>me&&me.role==="admin";
 function resultatsAnnee(){
- const annees=[...new Set(res.map(r=>{
-  const match=String(r[3]||'').match(/(?:19|20)\d{2}/);
-  return match?match[0]:null;
- }).filter(Boolean))].sort().reverse();
+ const annees=[...new Set(res
+  .map(r=>String(r[3]||'').slice(0,4))
+  .filter(a=>/^\\d{4}$/.test(a))
+ )].sort().reverse();
 
- const choix=annees.map(a=>
-  `<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`
- ).join('');
-
- return `<div class="card" style="margin:0 0 16px;padding:14px">
-  <label style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-weight:700">
-   Année :
-   <select id="filtreAnnee" style="display:inline-block;min-width:170px;padding:9px 12px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font:inherit">
-    <option value="Toutes" ${anneeSelectionnee==="Toutes"?'selected':''}>Toutes les années</option>
-    ${choix}
+ return `<div class="card" style="margin:0 0 16px;padding:16px;border:2px solid #64748b">
+  <label for="filtreAnnee" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:16px;font-weight:700">
+   Choisir l’année :
+   <select id="filtreAnnee" style="min-width:190px;padding:10px 14px;border:1px solid #64748b;border-radius:8px;background:#fff;color:#111827;font-size:16px">
+    <option value="Toutes">Toutes les années</option>
+    ${annees.map(a=>`<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`).join('')}
    </select>
   </label>
  </div>`;
