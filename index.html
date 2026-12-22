@@ -176,29 +176,31 @@ async function api(u,m="GET",b){const r=await fetch(u,{method:m,headers:Object.a
 const adm=()=>me&&me.role==="admin";
 function resultatsAnnee(){
  const annees=[...new Set(res.map(r=>{
-  const d=String(r[3]||'');
-  return d.match(/\d{4}/)?.[0];
+  const match=String(r[3]||'').match(/(?:19|20)\d{2}/);
+  return match?match[0]:null;
  }).filter(Boolean))].sort().reverse();
 
  const choix=annees.map(a=>
   `<option value="${a}" ${anneeSelectionnee===a?'selected':''}>${a}</option>`
  ).join('');
 
- return `<div style="margin:12px 0">
- <label class="f">Année des statistiques
- <select id="filtreAnnee">
- <option value="Toutes" ${anneeSelectionnee==="Toutes"?'selected':''}>Toutes les années</option>
- ${choix}
- </select>
- </label></div>`;
+ return `<div class="card" style="margin-bottom:16px">
+  <label style="display:block;font-size:15px;font-weight:700;color:var(--ink)">
+   Choisir l’année
+   <select id="filtreAnnee" style="max-width:260px;margin-top:8px">
+    <option value="Toutes" ${anneeSelectionnee==="Toutes"?'selected':''}>Toutes les années</option>
+    ${choix}
+   </select>
+  </label>
+ </div>`;
 }
 
 function donneesAnnee(){
  if(anneeSelectionnee==="Toutes")return res;
-
- return res.filter(r=>
-  String(r[3]||'').includes(anneeSelectionnee)
- );
+ return res.filter(r=>{
+  const match=String(r[3]||'').match(/(?:19|20)\d{2}/);
+  return match&&match[0]===anneeSelectionnee;
+ });
 }
 async function loadData(){const d=await api("/api/data");lists=d.lists;res=d.results.map(o=>Object.assign(o.row,{id:o.id}));if(adm())US=(await api("/api/users")).users}
 async function startSession(){try{me=(await api("/api/me")).user;await loadData()}catch(e){me=null}usersReady=true;draw()}
@@ -223,15 +225,10 @@ function draw(){
  nav();kpi();who();const m=$("#main"),id=tabs[tab].id;
  m.innerHTML=id==="acces"?acces():id==="stat"?stat():id==="resultats"?resultats():id==="presentation"?presentation():id==="liste"?liste():grille(tab);
 if(["resultats","presentation","stat"].includes(id)){
- const filtreHTML=resultatsAnnee();
- const titre=m.querySelector("h2");
- if(titre){
-  titre.insertAdjacentHTML("afterend",filtreHTML);
- }else{
-  m.insertAdjacentHTML("afterbegin",filtreHTML);
- }
+ m.insertAdjacentHTML("afterbegin",resultatsAnnee());
  const filtre=$("#filtreAnnee");
  if(filtre){
+  filtre.value=anneeSelectionnee;
   filtre.onchange=()=>{
    anneeSelectionnee=filtre.value;
    draw();
