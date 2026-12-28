@@ -190,7 +190,7 @@ const T = s => String(s ?? "").replace(/œ/g, "oe").replace(/[’‘]/g, "'");
   const s=o.s||9;doc.setFont("helvetica",o.b?"bold":"normal");doc.setFontSize(s);
   if(txt!==""&&txt!=null){const L=doc.splitTextToSize(T(txt),w-3)[0];
    doc.text(L,o.al==="l"?x+1.5:x+w/2,y+h/2+s*.125,{align:o.al==="l"?"left":"center"})}};
- cell(X,y,32,14,"");try{doc.addImage(document.querySelector(".logo").src,"JPEG",X+3.3,y+1,25.4,12)}catch(e){}
+ cell(X,y,32,20,"");try{doc.addImage(document.querySelector(".logo").src,"JPEG",X+3.3,y+1,25.4,12)}catch(e){}
  cell(X+32,y,W-64,14,"GRILLE DE CONTRÔLE : Seuil d'acceptabilité = 0,7",{b:1,s:12,fill:GR});
  cell(X+W-32,y,32,14,"");
  if (logoPromainPdf.complete && logoPromainPdf.naturalWidth > 0) {
