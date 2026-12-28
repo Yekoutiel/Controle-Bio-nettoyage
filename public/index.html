@@ -171,6 +171,8 @@ function liste(){
  return `<div class="lists"><div class="card"><h2>Familles (onglets)</h2><ul>${G.map(g=>`<li>${h(g.name)}</li>`).join("")}</ul></div>${box("sites","Sites")}${box("reps","Repères zone")}${bulk}${box("ctl","Contrôleurs")}</div>`}
 let DL=null;
 const GR=[225,232,233],OKC=[221,241,229],KOC=[249,225,219];
+const logoPromain = new Image();
+logoPromain.src = "https://esseo.fr/sites/esseo/files/styles/logo_communaute/public/image/Logo_promain2jpeg.JPG?itok=mer3IMQp";
 function pdf(row){
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
  const g = G.find(x => x.name === row[2]);
@@ -189,7 +191,8 @@ const T = s => String(s ?? "").replace(/œ/g, "oe").replace(/[’‘]/g, "'");
   if(txt!==""&&txt!=null){const L=doc.splitTextToSize(T(txt),w-3)[0];
    doc.text(L,o.al==="l"?x+1.5:x+w/2,y+h/2+s*.125,{align:o.al==="l"?"left":"center"})}};
  cell(X,y,32,14,"");try{doc.addImage(document.querySelector(".logo").src,"JPEG",X+3.3,y+1,25.4,12)}catch(e){}
- cell(X+32,y,W-32,14,"GRILLE DE CONTRÔLE : Seuil d'acceptabilité = 0,7",{b:1,s:12,fill:GR});y+=14;
+ cell(X+32,y,W-64,14,"GRILLE DE CONTRÔLE : Seuil d'acceptabilité = 0,7",{b:1,s:12,fill:GR});
+ cell(X+W-32,y,32,14,"");
  cell(X,y,W,7,"DESIGNATION DE LA PRESTATION : "+g.title,{b:1,s:10});y+=7;
  ["SITE","REPERE ZONE","DATE","HEURE","CONTRÔLEUR"].forEach((l,i)=>cell(X+i*36,y,36,5.5,l,{b:1,s:8,fill:GR}));y+=5.5;
  [row[0],row[1],fd(row[3]),row[4],row[5]].forEach((v,i)=>cell(X+i*36,y,36,8,v,{s:8}));y+=11;
