@@ -196,6 +196,7 @@ const T = s => String(s ?? "").replace(/œ/g, "oe").replace(/[’‘]/g, "'");
  if (logoPromainPdf.complete && logoPromainPdf.naturalWidth > 0) {
   doc.addImage(logoPromainPdf, "JPEG", X+W-30, y+2, 28, 10);
 }
+ y+=14;
  cell(X,y,W,7,"DESIGNATION DE LA PRESTATION : "+g.title,{b:1,s:10});y+=7;
  ["SITE","REPERE ZONE","DATE","HEURE","CONTRÔLEUR"].forEach((l,i)=>cell(X+i*36,y,36,5.5,l,{b:1,s:8,fill:GR}));y+=5.5;
  [row[0],row[1],fd(row[3]),row[4],row[5]].forEach((v,i)=>cell(X+i*36,y,36,8,v,{s:8}));y+=11;
